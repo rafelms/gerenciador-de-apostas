@@ -1,4 +1,4 @@
-import { BarChart3, ChevronRight, Settings, Trophy, Users } from 'lucide-react'
+import { BarChart3, ChevronRight, Crosshair, Settings, Trophy, Users } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { CabecalhoPagina } from '@/components/cabecalho-pagina'
@@ -28,6 +28,12 @@ const areas = [
     titulo: 'Métricas',
     descricao: 'Gasto, recuperado e ROI por usuário (só agregados).',
     icone: BarChart3,
+  },
+  {
+    rota: '/admin/aposta-certa',
+    titulo: 'Aposta certa, concurso errado',
+    descricao: 'Quais apostas de um usuário teriam ganhado em outro concurso.',
+    icone: Crosshair,
   },
 ]
 

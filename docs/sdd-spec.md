@@ -486,6 +486,7 @@ create table configuracoes (                 -- singleton (id = 1)
 - `vw_apostas_resumo` (`security_invoker = true`): por aposta → modalidade, tipo, concursos, `gasto_usuario`, `recuperado_usuario`, `saldo`, `melhor_acerto`, status. Respeita RLS do chamador.
 - `fn_dashboard(p_inicio date, p_fim date, p_modalidade smallint default null)` → totais, série mensal, por modalidade, por tipo, top apostas. `security invoker`.
 - `fn_admin_metricas(p_inicio date, p_fim date)` → ver 8.3.
+- `fn_admin_aposta_certa(p_user_id uuid, p_modalidade_id smallint, p_limite int)` → "Aposta certa, concurso errado", ver 8.3.
 
 **Parte do usuário (gasto/recuperado) quando há participantes:**
 ```
@@ -561,6 +562,8 @@ end $$;
 revoke all on function public.fn_admin_metricas from public, anon;
 grant execute on function public.fn_admin_metricas to authenticated;
 ```
+
+**Aposta certa, concurso errado** (`/admin/aposta-certa`): `fn_admin_aposta_certa` confere as 20–200 apostas mais recentes de um usuário numa modalidade contra todos os OUTROS concursos guardados. Mesma regra de acesso (admin + aal2, `security definer`). É a única exceção aos agregados: devolve, por aposta, data, tipo, concurso(s), nº de jogos e números de acertos/concursos — **nunca** dezenas, observações, participantes ou anexos (o pgTAP `013_aposta_certa` checa que o retorno não tem dezenas).
 
 ### 8.4 Storage
 - Bucket **privado** `comprovantes`; caminho `{user_id}/{aposta_id}/{uuid}.{ext}`.

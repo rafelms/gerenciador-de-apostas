@@ -3,6 +3,7 @@ import type { ConvidarUsuarioInput } from '@shared/schemas/auth.ts'
 
 import { mensagemDaFunction } from '@/features/conferencia/api'
 import { supabase } from '@/lib/supabase'
+import type { ResultadoApostaCerta } from './aposta-certa'
 
 export const chavesAdmin = {
   usuarios: ['admin', 'usuarios'] as const,
@@ -10,6 +11,8 @@ export const chavesAdmin = {
   configuracoes: ['admin', 'configuracoes'] as const,
   metricas: (inicio: string | null, fim: string | null) =>
     ['admin', 'metricas', inicio, fim] as const,
+  apostaCerta: (userId: string, modalidadeId: number, limite: number) =>
+    ['admin', 'aposta-certa', userId, modalidadeId, limite] as const,
   concurso: (modalidadeId: number, numero: number) =>
     ['admin', 'concurso', modalidadeId, numero] as const,
 }
@@ -204,5 +207,36 @@ export async function carregarMetricas(
     roi: m.roi,
     ultimaAposta: m.ultima_aposta,
     porModalidade: (m.por_modalidade ?? []) as unknown as MetricaModalidade[],
+  }))
+}
+
+// ---------------------------------------------------------------------------
+// "Aposta certa, concurso errado": as apostas de um usuário conferidas contra os outros
+// concursos. A função devolve só números de acertos e de concursos, nunca as dezenas.
+// ---------------------------------------------------------------------------
+export async function carregarApostaCerta(
+  userId: string,
+  modalidadeId: number,
+  limite: number,
+): Promise<ResultadoApostaCerta[]> {
+  const { data, error } = await supabase.rpc('fn_admin_aposta_certa', {
+    p_user_id: userId,
+    p_modalidade_id: modalidadeId,
+    p_limite: limite,
+  })
+  if (error) throw error
+  return data.map((r) => ({
+    apostaId: r.aposta_id,
+    dataAposta: r.data_aposta,
+    tipo: r.tipo,
+    concursoInicial: r.concurso_inicial,
+    qtdConcursos: r.qtd_concursos,
+    qtdJogos: r.qtd_jogos,
+    acertosProprio: r.acertos_proprio,
+    melhorAcertos: r.melhor_acertos,
+    qtdConcursosMelhor: r.qtd_concursos_melhor,
+    concursosMelhor: r.concursos_melhor ?? [],
+    faixas: (r.faixas ?? {}) as Record<number, number>,
+    concursosComparados: r.concursos_comparados,
   }))
 }

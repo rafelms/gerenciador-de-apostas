@@ -492,6 +492,11 @@ isOneToOne: false
             "faixa_maxima":
 { Args: { "p_faixas": Json }; Returns: number
                            },
+"fn_admin_aposta_certa":
+{ Args: { "p_limite"?: number,"p_modalidade_id": number,"p_user_id": string }; Returns: {
+              "acertos_proprio": number,"aposta_id": string,"concurso_inicial": number,"concursos_comparados": number,"concursos_melhor": (number)[],"data_aposta": string,"faixas": Json,"melhor_acertos": number,"qtd_concursos": number,"qtd_concursos_melhor": number,"qtd_jogos": number,"tipo": Database["public"]['Enums']["tipo_aposta"]
+            }[]
+                           },
 "fn_admin_listar_usuarios":
 { Args: Record<PropertyKey, never>; Returns: {
               "ativo": boolean,"created_at": string,"email": string,"id": string,"nome": string,"papel": Database["public"]['Enums']["papel_usuario"],"ultimo_acesso": string
