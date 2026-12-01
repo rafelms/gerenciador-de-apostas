@@ -177,6 +177,13 @@ export const router = createBrowserRouter([
                     }),
                   },
                   {
+                    path: 'aposta-certa',
+                    lazy: async () => ({
+                      Component: (await import('@/features/admin/aposta-certa-page'))
+                        .AdminApostaCertaPage,
+                    }),
+                  },
+                  {
                     path: 'configuracoes',
                     lazy: async () => ({
                       Component: (await import('@/features/admin/configuracoes-sistema-page'))
