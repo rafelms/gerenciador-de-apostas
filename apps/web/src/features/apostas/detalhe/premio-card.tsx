@@ -169,7 +169,7 @@ function DialogPremioManual({
           <DialogTitle>Informar prêmio</DialogTitle>
           <DialogDescription>
             Use o valor do comprovante de pagamento.{' '}
-            {bolao ? 'Informe só a sua parte (suas cotas).' : ''}
+            {bolao ? 'Informe só o valor das suas cotas.' : ''}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -180,7 +180,10 @@ function DialogPremioManual({
             if (!erroIr) salvar.mutate()
           })}
         >
-          <Campo label="Prêmio bruto (sua parte)" erro={form.formState.errors.bruto?.message}>
+          <Campo
+            label={bolao ? 'Prêmio bruto (suas cotas)' : 'Prêmio bruto'}
+            erro={form.formState.errors.bruto?.message}
+          >
             <InputDinheiro {...form.register('bruto')} />
           </Campo>
           <Campo
@@ -266,7 +269,7 @@ export function PremioCard(props: PremioCardProps) {
               </p>
             )}
             <dl className="divide-y text-sm">
-              <Linha rotulo="Bruto (sua parte)">
+              <Linha rotulo={props.bolao ? 'Bruto (suas cotas)' : 'Bruto'}>
                 <MoneyText centavos={premio.bruto_usuario_centavos} />
               </Linha>
               <Linha rotulo="IR retido">

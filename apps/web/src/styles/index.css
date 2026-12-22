@@ -59,6 +59,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: var(--color-noite-900);
   --foreground: var(--color-noite-100);
   --card: var(--color-noite-800);
