@@ -1,4 +1,7 @@
 import { combinacao } from '@shared/combinatoria.ts'
+import { conferirJogo } from '@shared/conferencia.ts'
+import { partesDaDivisao } from '@shared/dinheiro.ts'
+import { megasena } from '@shared/regras/megasena.ts'
 
 // A aba "Mega da Virada" vale para um concurso só. Quando o prêmio sair, este arquivo
 // (e a rota /virada) deixa de ser necessário: a aba some do menu uma semana depois.
@@ -7,8 +10,8 @@ export const VIRADA = {
   concurso: 3100,
   /** Data do sorteio (yyyy-mm-dd). */
   data: '2026-12-31',
-  /** Prêmio estimado divulgado pela CAIXA: R$ 1 bilhão. */
-  premioCentavos: 100_000_000_000,
+  /** Prêmio estimado divulgado pela CAIXA. Por extenso, cabe no card sem quebrar o número. */
+  premio: 'R$ 1 bilhão',
   /** Dias depois do sorteio em que a aba ainda aparece no menu. */
   diasNoMenuAposSorteio: 7,
 } as const
@@ -52,26 +55,81 @@ export function chanceDeSena(dezenasPorJogo: number[]): {
   return { combinacoes, umEm: combinacoes > 0 ? Math.round(COMBINACOES_MEGA / combinacoes) : null }
 }
 
-export interface ItemVirada {
-  id: string
-  descricao: string
-  valor_previsto_centavos: number | null
-  feito: boolean
+export interface JogoVirada {
+  apostaId: string
+  /** Número do jogo dentro da aposta (1, 2, …). */
+  ordem: number
+  dezenas: number[]
 }
 
-/** Pendentes primeiro; dentro de cada grupo, a ordem de criação (a da lista recebida). */
-export function ordenarItens<T extends { feito: boolean }>(itens: T[]): T[] {
-  return [...itens.filter((i) => !i.feito), ...itens.filter((i) => i.feito)]
+/** Quantas das 60 dezenas aparecem em pelo menos um jogo. */
+export function dezenasCobertas(jogos: JogoVirada[]): number {
+  return new Set(jogos.flatMap((j) => j.dezenas)).size
 }
 
-export function resumoItens(itens: ItemVirada[]) {
-  const feitos = itens.filter((i) => i.feito)
-  const soma = (l: ItemVirada[]) => l.reduce((s, i) => s + (i.valor_previsto_centavos ?? 0), 0)
-  return {
-    total: itens.length,
-    feitos: feitos.length,
-    faltam: itens.length - feitos.length,
-    valorFeito: soma(feitos),
-    valorFalta: soma(itens.filter((i) => !i.feito)),
+export interface JogoConferido extends JogoVirada {
+  acertos: number
+  /** "Sena", "Quina" ou "Quadra"; null fora das faixas premiadas. */
+  faixa: string | null
+}
+
+/** Jogos com pelo menos um acerto, do melhor para o pior (empate: a ordem recebida). */
+export function conferirNaHora(jogos: JogoVirada[], sorteadas: number[]): JogoConferido[] {
+  return jogos
+    .map((j) => {
+      const { acertos } = conferirJogo(megasena, j.dezenas, sorteadas)
+      return {
+        ...j,
+        acertos,
+        faixa: megasena.faixas.find((f) => f.acertos === acertos)?.nome ?? null,
+      }
+    })
+    .filter((j) => j.acertos > 0)
+    .sort((a, b) => b.acertos - a.acertos)
+}
+
+export interface ParticipanteVirada {
+  apostaId: string
+  nome: string
+  peso: number
+  ehUsuario: boolean
+  contribuicaoCentavos: number | null
+  pagoEm: string | null
+}
+
+export interface Devedor {
+  nome: string
+  totalCentavos: number
+  apostas: { id: string; valorCentavos: number }[]
+}
+
+const SEM_NOME = 'Pessoas sem nome'
+
+/**
+ * Quem ainda não pagou a parte, somando as apostas; quem deve mais vem primeiro.
+ * Nomes iguais (sem diferenciar maiúsculas) contam como a mesma pessoa. "Pessoa 2…N", da
+ * divisão só por quantidade, não identifica ninguém: fica tudo em "Pessoas sem nome".
+ */
+export function faltaReceber(
+  apostas: { id: string; valorPagoCentavos: number }[],
+  participantes: ParticipanteVirada[],
+): Devedor[] {
+  const devedores = new Map<string, Devedor>()
+  for (const aposta of apostas) {
+    const grupo = participantes.filter((p) => p.apostaId === aposta.id)
+    const partes = partesDaDivisao(aposta.valorPagoCentavos, grupo)
+    grupo.forEach((p, i) => {
+      const valor = partes[i]!
+      if (p.ehUsuario || p.pagoEm || valor === 0) return
+      const nome = /^Pessoa \d+$/.test(p.nome) ? SEM_NOME : p.nome.trim()
+      const chave = nome.toLocaleLowerCase('pt-BR')
+      const d = devedores.get(chave) ?? { nome, totalCentavos: 0, apostas: [] }
+      d.totalCentavos += valor
+      const mesma = d.apostas.find((a) => a.id === aposta.id)
+      if (mesma) mesma.valorCentavos += valor
+      else d.apostas.push({ id: aposta.id, valorCentavos: valor })
+      devedores.set(chave, d)
+    })
   }
+  return [...devedores.values()].sort((a, b) => b.totalCentavos - a.totalCentavos)
 }

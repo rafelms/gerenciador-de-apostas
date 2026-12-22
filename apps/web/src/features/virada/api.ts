@@ -1,37 +1,8 @@
 import { supabase } from '@/lib/supabase'
 import { apostasFiltradas } from '@/features/apostas/api'
-import { VIRADA, type ItemVirada } from './virada'
+import { VIRADA, type JogoVirada, type ParticipanteVirada } from './virada'
 
-export async function listarItens(): Promise<ItemVirada[]> {
-  const { data, error } = await supabase
-    .from('virada_itens')
-    .select('id, descricao, valor_previsto_centavos, feito')
-    .eq('concurso', VIRADA.concurso)
-    .order('created_at')
-  if (error) throw error
-  return data
-}
-
-export async function criarItem(descricao: string, valorPrevistoCentavos: number | null) {
-  const { error } = await supabase.from('virada_itens').insert({
-    concurso: VIRADA.concurso,
-    descricao,
-    valor_previsto_centavos: valorPrevistoCentavos,
-  })
-  if (error) throw new Error('Não foi possível adicionar. Confira a descrição e o valor.')
-}
-
-export async function marcarItem(id: string, feito: boolean) {
-  const { error } = await supabase.from('virada_itens').update({ feito }).eq('id', id)
-  if (error) throw new Error('Não foi possível atualizar o item. Tente de novo.')
-}
-
-export async function excluirItem(id: string) {
-  const { error } = await supabase.from('virada_itens').delete().eq('id', id)
-  if (error) throw new Error('Não foi possível remover o item. Tente de novo.')
-}
-
-/** Apostas da Mega-Sena que cobrem o concurso da Virada, e quantas dezenas tem cada jogo. */
+/** Apostas da Mega-Sena que cobrem o concurso da Virada, com os jogos e quem divide cada uma. */
 export async function apostasDaVirada() {
   const { data, error } = await apostasFiltradas({
     modalidade: VIRADA.modalidadeSlug,
@@ -42,11 +13,50 @@ export async function apostasDaVirada() {
   if (error) throw error
 
   const ids = data.flatMap((a) => (a.id ? [a.id] : []))
-  let dezenasPorJogo: number[] = []
-  if (ids.length > 0) {
-    const jogos = await supabase.from('aposta_jogos').select('dezenas').in('aposta_id', ids)
-    if (jogos.error) throw jogos.error
-    dezenasPorJogo = jogos.data.map((j) => j.dezenas.length)
+  if (ids.length === 0)
+    return { apostas: data, jogos: [] as JogoVirada[], participantes: [] as ParticipanteVirada[] }
+
+  const [jogos, participantes] = await Promise.all([
+    supabase
+      .from('aposta_jogos')
+      .select('aposta_id, ordem, dezenas')
+      .in('aposta_id', ids)
+      .order('ordem'),
+    supabase
+      .from('participantes')
+      .select('aposta_id, nome, peso, eh_usuario, contribuicao_centavos, pago_em')
+      .in('aposta_id', ids)
+      .order('ordem'),
+  ])
+  if (jogos.error) throw jogos.error
+  if (participantes.error) throw participantes.error
+
+  return {
+    apostas: data,
+    jogos: jogos.data.map((j): JogoVirada => ({
+      apostaId: j.aposta_id,
+      ordem: j.ordem,
+      dezenas: j.dezenas,
+    })),
+    participantes: participantes.data.map((p): ParticipanteVirada => ({
+      apostaId: p.aposta_id,
+      nome: p.nome,
+      peso: Number(p.peso),
+      ehUsuario: p.eh_usuario,
+      contribuicaoCentavos: p.contribuicao_centavos,
+      pagoEm: p.pago_em,
+    })),
   }
-  return { apostas: data, dezenasPorJogo }
+}
+
+/** Dezenas do concurso da Virada, quando o resultado já chegou ao app; senão, null. */
+export async function resultadoDaVirada(): Promise<number[] | null> {
+  const { data, error } = await supabase
+    .from('concursos')
+    .select('dezenas, modalidades!inner (slug)')
+    .eq('modalidades.slug', VIRADA.modalidadeSlug)
+    .eq('numero', VIRADA.concurso)
+    .maybeSingle()
+  if (error) throw error
+  return data?.dezenas ?? null
 }

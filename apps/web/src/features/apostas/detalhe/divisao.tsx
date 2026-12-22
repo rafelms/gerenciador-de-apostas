@@ -1,4 +1,4 @@
-import { formatarBRL, ratearMaiorResto } from '@shared/dinheiro.ts'
+import { formatarBRL, partesDaDivisao } from '@shared/dinheiro.ts'
 import { dividirPremio } from '@shared/premio.ts'
 import { CheckCircle2 } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -104,13 +104,7 @@ export function Divisao({
     dataPagamento: p.data_pagamento,
   }))
   const soma = participantes.reduce((a, p) => a + p.peso, 0)
-  const temContribuicoes = participantes.every((p) => p.contribuicaoCentavos !== null)
-  const partes = temContribuicoes
-    ? participantes.map((p) => p.contribuicaoCentavos!)
-    : ratearMaiorResto(
-        aposta.valor_pago_centavos,
-        participantes.map((p) => p.peso),
-      )
+  const partes = partesDaDivisao(aposta.valor_pago_centavos, participantes)
 
   // Prêmio do concurso selecionado, dividido pelos pesos (seção 9.6). O líquido gravado
   // (premio_divisoes) é o oficial; bruto e IR proporcionais são calculados para exibir.

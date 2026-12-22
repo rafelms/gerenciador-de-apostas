@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Loader2, RefreshCw, Save, SearchX } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { FormProvider, useForm, type FieldPath } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { CabecalhoPagina } from '@/components/cabecalho-pagina'
@@ -21,7 +21,7 @@ import {
   apostaParaForm,
   criarResolver,
   paraApostaInput,
-  valoresIniciais,
+  valoresDoLink,
   type FormAposta,
 } from './form/estado'
 import { SecaoDetalhes } from './form/secao-detalhes'
@@ -183,6 +183,7 @@ function Formulario({ id, inicial }: { id?: string | undefined; inicial: FormApo
 
 export function ApostaFormPage() {
   const { id } = useParams()
+  const [params] = useSearchParams()
   const modalidades = useModalidades()
   const aposta = useQuery({
     queryKey: chaves.aposta(id ?? ''),
@@ -241,7 +242,7 @@ export function ApostaFormPage() {
         <Formulario
           key={id ?? 'nova'}
           id={id}
-          inicial={aposta.data ? apostaParaForm(aposta.data) : valoresIniciais()}
+          inicial={aposta.data ? apostaParaForm(aposta.data) : valoresDoLink(params)}
         />
       )}
     </>
