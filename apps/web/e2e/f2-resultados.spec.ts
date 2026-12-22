@@ -61,7 +61,7 @@ test.describe('Aceite F2', () => {
 
     // O usuário informa o valor recebido: R$ 1.000,00 é isento de IR.
     await page.getByRole('button', { name: 'Informar valor recebido' }).click()
-    await page.getByLabel('Prêmio bruto (sua parte)').fill('1.000,00')
+    await page.getByLabel('Prêmio bruto').fill('1.000,00')
     await expect(page.getByRole('dialog').getByText('Líquido: R$ 1.000,00')).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
     await expect(page.getByText('Informado por você')).toBeVisible()

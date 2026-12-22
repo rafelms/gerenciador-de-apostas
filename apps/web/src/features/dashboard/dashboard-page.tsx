@@ -257,15 +257,13 @@ export function DashboardPage() {
         <div className="grid min-w-0 content-start gap-4 lg:pt-13">
           {dados.data && <ProximosSorteios dados={dados.data} hoje={hoje} />}
           <Card className="gap-3 p-5" role="region" aria-labelledby="titulo-orcamento">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="titulo-orcamento" className="text-lg font-medium first-letter:uppercase">
-                Orçamento de {rotuloMes(mesOrcamento)}
-              </h2>
-              <Button asChild variant="link" className="h-auto px-0 text-sm">
-                <Link to="/orcamento">Ajustar</Link>
-              </Button>
-            </div>
+            <h2 id="titulo-orcamento" className="text-lg font-medium first-letter:uppercase">
+              Orçamento de {rotuloMes(mesOrcamento)}
+            </h2>
             <ResumoOrcamento mes={mesOrcamento} convite />
+            <Button asChild variant="link" className="-my-2 h-11 w-fit px-0 text-sm">
+              <Link to="/orcamento">Ajustar</Link>
+            </Button>
           </Card>
         </div>
       </div>

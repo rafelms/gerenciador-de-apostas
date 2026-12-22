@@ -1,3 +1,5 @@
+import { dividirPremio } from '@shared/premio.ts'
+
 import { supabase } from '@/lib/supabase'
 
 export interface UltimoResultado {
@@ -60,6 +62,28 @@ export interface ConcursoDoUsuario {
   premiado: boolean
 }
 
+interface PremioDividido {
+  liquido_usuario_centavos: number
+  premio_divisoes: { participante_id: string; liquido_centavos: number }[]
+  apostas: {
+    participantes: { id: string; nome: string; peso: number; eh_usuario: boolean; ordem: number }[]
+  }
+}
+
+/** Líquido que fica com o usuário: numa aposta dividida, só a parte dele, como na aposta. */
+export function parteDoUsuario(p: PremioDividido): number {
+  const pessoas = [...p.apostas.participantes].sort((a, b) => a.ordem - b.ordem)
+  const i = pessoas.findIndex((x) => x.eh_usuario)
+  if (i < 0) return p.liquido_usuario_centavos
+  const gravado = p.premio_divisoes.find((d) => d.participante_id === pessoas[i]!.id)
+  if (gravado) return gravado.liquido_centavos
+  const total = p.liquido_usuario_centavos
+  return dividirPremio(
+    { bruto: total, liquido: total },
+    pessoas.map((x) => ({ nome: x.nome, peso: Number(x.peso), ehUsuario: x.eh_usuario })),
+  )[i]!.liquido
+}
+
 /** Concursos em que o usuário tem apostas, do mais recente para o mais antigo. */
 export async function concursosDoUsuario(limite = 30): Promise<ConcursoDoUsuario[]> {
   const { data: pedidos, error } = await supabase
@@ -89,7 +113,11 @@ export async function concursosDoUsuario(limite = 30): Promise<ConcursoDoUsuario
       .select('id, modalidade_id, numero, data_sorteio, dezenas')
       .in('modalidade_id', [...new Set(lista.map((l) => l.modalidadeId))])
       .in('numero', [...new Set(lista.map((l) => l.numero))]),
-    supabase.from('premios').select('concurso_id, liquido_usuario_centavos'),
+    supabase
+      .from('premios')
+      .select(
+        'concurso_id, liquido_usuario_centavos, premio_divisoes (participante_id, liquido_centavos), apostas!inner (participantes (id, nome, peso, eh_usuario, ordem))',
+      ),
   ])
   if (concursos.error) throw concursos.error
   if (premios.error) throw premios.error
@@ -106,7 +134,7 @@ export async function concursosDoUsuario(limite = 30): Promise<ConcursoDoUsuario
       qtdApostas: l.apostas.size,
       sorteado: !!c?.dezenas,
       dataSorteio: c?.data_sorteio ?? null,
-      liquidoCentavos: doConcurso.reduce((s, p) => s + p.liquido_usuario_centavos, 0),
+      liquidoCentavos: doConcurso.reduce((s, p) => s + parteDoUsuario(p), 0),
       premiado: doConcurso.length > 0,
     }
   })

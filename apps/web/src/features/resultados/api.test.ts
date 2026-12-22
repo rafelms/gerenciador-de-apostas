@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ordenarConcursos } from './api'
+import { ordenarConcursos, parteDoUsuario } from './api'
 
 const item = (
   modalidadeId: number,
@@ -47,5 +47,40 @@ describe('ordenarConcursos', () => {
       [2, 3563, undefined],
       [2, 3565, undefined],
     ])
+  })
+})
+
+describe('parteDoUsuario', () => {
+  const pessoa = (id: string, eh_usuario: boolean, ordem: number) => ({
+    id,
+    nome: id,
+    peso: 1,
+    eh_usuario,
+    ordem,
+  })
+  const divisao = [pessoa('ana', false, 1), pessoa('eu', true, 0), pessoa('bia', false, 2)]
+
+  it('sem divisão, o prêmio inteiro é do usuário', () => {
+    expect(
+      parteDoUsuario({
+        liquido_usuario_centavos: 400000,
+        premio_divisoes: [],
+        apostas: { participantes: [] },
+      }),
+    ).toBe(400000)
+  })
+
+  it('dividida, usa a parte gravada; sem ela, rateia pelos pesos', () => {
+    const apostas = { participantes: divisao }
+    expect(
+      parteDoUsuario({
+        liquido_usuario_centavos: 10000,
+        premio_divisoes: [{ participante_id: 'eu', liquido_centavos: 5000 }],
+        apostas,
+      }),
+    ).toBe(5000)
+    expect(parteDoUsuario({ liquido_usuario_centavos: 10000, premio_divisoes: [], apostas })).toBe(
+      3334,
+    )
   })
 })
