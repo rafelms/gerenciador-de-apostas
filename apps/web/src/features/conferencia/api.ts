@@ -22,7 +22,8 @@ export interface ConcursoDaAposta {
     fonte: string
   } | null
   /** Conferência por jogo (aposta_jogo_id → acertos/dezenas). */
-  conferencias: Map<
+  // Objeto, não Map: o cache offline é salvo em JSON, que transforma Map em {}.
+  conferencias: Record<
     string,
     { acertos: number; dezenasAcertadas: number[]; premiosPorFaixa: Record<string, number> }
   >
@@ -63,14 +64,14 @@ export async function carregarConferencia(aposta: {
   return Array.from({ length: aposta.qtd_concursos }, (_, i) => {
     const numero = aposta.concurso_inicial + i
     const c = concursos.data.find((x) => x.numero === numero && x.dezenas)
-    const mapa: ConcursoDaAposta['conferencias'] = new Map()
+    const porJogo: ConcursoDaAposta['conferencias'] = {}
     if (c) {
       for (const cf of conferencias.data.filter((x) => x.concurso_id === c.id)) {
-        mapa.set(cf.aposta_jogo_id, {
+        porJogo[cf.aposta_jogo_id] = {
           acertos: cf.acertos,
           dezenasAcertadas: cf.dezenas_acertadas,
           premiosPorFaixa: cf.premios_por_faixa as Record<string, number>,
-        })
+        }
       }
     }
     return {
@@ -85,7 +86,7 @@ export async function carregarConferencia(aposta: {
             fonte: c.fonte,
           }
         : null,
-      conferencias: mapa,
+      conferencias: porJogo,
       premio:
         (c && (premios.data.find((p) => p.concurso_id === c.id) as Premio | undefined)) ?? null,
     }

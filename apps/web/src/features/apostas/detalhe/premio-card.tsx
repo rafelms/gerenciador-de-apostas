@@ -80,7 +80,7 @@ function FaixasPremiadas({
   regra: RegraModalidade
 }) {
   const totais = new Map<number, number>()
-  for (const c of concurso.conferencias.values()) {
+  for (const c of Object.values(concurso.conferencias)) {
     for (const [acertos, qtd] of Object.entries(c.premiosPorFaixa)) {
       totais.set(Number(acertos), (totais.get(Number(acertos)) ?? 0) + qtd)
     }

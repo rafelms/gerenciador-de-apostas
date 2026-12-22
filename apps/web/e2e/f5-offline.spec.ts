@@ -15,7 +15,7 @@ test.afterAll(async () => {
 async function apostaDeTeste(email: string, concurso: number) {
   const cliente = clienteAnonimo()
   await cliente.auth.signInWithPassword({ email, password: SENHA_TESTE })
-  const { error } = await cliente.rpc('salvar_aposta', {
+  const { data, error } = await cliente.rpc('salvar_aposta', {
     p_aposta: {
       modalidade_slug: 'megasena',
       tipo: 'simples',
@@ -28,6 +28,7 @@ async function apostaDeTeste(email: string, concurso: number) {
     } as never,
   })
   if (error) throw error
+  return data as string
 }
 
 const lerArmazenamento = (page: Page) =>
@@ -97,6 +98,25 @@ test.describe('Modo offline (F5.4)', () => {
     if (mobile) await page.getByRole('button', { name: 'Próximo' }).click()
     await page.getByRole('button', { name: 'Dezena 01', exact: true }).first().click()
     await expect(page.getByText('1/6–20')).toBeVisible()
+    await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0)
+  })
+
+  test('detalhe restaurado do cache mostra os jogos (conferência sobrevive ao JSON)', async ({
+    page,
+  }) => {
+    const { email } = await criarUsuario('membro')
+    const id = await apostaDeTeste(email, 3069)
+    await entrarPelaTela(page, email)
+    await expect(page).toHaveURL('/')
+    await page.goto(`/apostas/${id}`)
+    await expect(page.getByText(/^Jogo 1/)).toBeVisible()
+    // Espera a conferência ser salva e recarrega: os dados voltam do JSON.
+    await expect
+      .poll(async () => (await lerArmazenamento(page)).cache ?? '', { timeout: 10_000 })
+      .toContain(JSON.stringify(['apostas', 'conferencia', id]))
+    await page.reload()
+
+    await expect(page.getByText(/^Jogo 1/)).toBeVisible()
     await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0)
   })
 

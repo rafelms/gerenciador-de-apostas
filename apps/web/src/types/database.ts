@@ -327,14 +327,14 @@ isOneToOne: false
                   ]
                 },"participantes": {
                   Row: {
-                    "aposta_id": string,"contribuicao_centavos": number | null,"eh_usuario": boolean,"id": string,"nome": string,"ordem": number,"pago_em": string | null,"peso": number,"user_id": string
+                    "aposta_id": string,"contribuicao_centavos": number | null,"data_pagamento": string | null,"eh_usuario": boolean,"id": string,"nome": string,"ordem": number,"pago_em": string | null,"peso": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aposta_id": string,"contribuicao_centavos"?: number | null,"eh_usuario"?: boolean,"id"?: string,"nome": string,"ordem"?: number,"pago_em"?: string | null,"peso"?: number,"user_id"?: string
+                    "aposta_id": string,"contribuicao_centavos"?: number | null,"data_pagamento"?: string | null,"eh_usuario"?: boolean,"id"?: string,"nome": string,"ordem"?: number,"pago_em"?: string | null,"peso"?: number,"user_id"?: string
                   }
                   Update: {
-                    "aposta_id"?: string,"contribuicao_centavos"?: number | null,"eh_usuario"?: boolean,"id"?: string,"nome"?: string,"ordem"?: number,"pago_em"?: string | null,"peso"?: number,"user_id"?: string
+                    "aposta_id"?: string,"contribuicao_centavos"?: number | null,"data_pagamento"?: string | null,"eh_usuario"?: boolean,"id"?: string,"nome"?: string,"ordem"?: number,"pago_em"?: string | null,"peso"?: number,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -550,7 +550,7 @@ isOneToOne: false
 { Args: { "p_apostas": Json,"p_nome_arquivo"?: string,"p_origem": Database["public"]['Enums']["origem_aposta"],"p_qtd_erros"?: number }; Returns: Json
                            },
 "marcar_pagamento":
-{ Args: { "p_pago": boolean,"p_participante_id": string }; Returns: string
+{ Args: { "p_data"?: string,"p_pago": boolean,"p_participante_id": string }; Returns: string
                            },
 "salvar_aposta":
 { Args: { "p_aposta": Json,"p_id"?: string }; Returns: string

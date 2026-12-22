@@ -1,4 +1,5 @@
--- Confirmação de pagamento na divisão: data do servidor, só o dono, e sobrevive à edição.
+-- Confirmação de pagamento na divisão: hora do servidor, dia do pagamento, só o dono, e
+-- sobrevive à edição.
 begin;
 create extension if not exists pgtap with schema extensions;
 
@@ -36,7 +37,7 @@ grant execute on all functions in schema tests to authenticated;
 select tests.criar_usuario('a@teste.local', 'Usuária A') as a_id \gset
 select tests.criar_usuario('b@teste.local', 'Usuário B') as b_id \gset
 
-select plan(18);
+select plan(31);
 
 select tests.autenticar(:'a_id');
 -- Dois "João": o pagamento é da pessoa (id), não do nome.
@@ -87,6 +88,72 @@ select is((select count(pago_em)::int from public.participantes), 0, 'e a linha 
 select isnt(public.marcar_pagamento(:'ana', true), null, 'Ana paga');
 select is(public.marcar_pagamento(:'ana', false), null, 'desfazer apaga a data');
 select public.marcar_pagamento(:'ana', true);
+
+-- Dia do pagamento (nulo = dia da aposta, 2026-10-14). Aposta à parte.
+select public.salvar_aposta(tests.aposta('[
+  {"nome":"Eu","eh_usuario":true},{"nome":"Bia"},{"nome":"Caio"}]')) as datada \gset
+select id as eu2 from public.participantes where aposta_id = :'datada' and ordem = 1 \gset
+select id as bia from public.participantes where aposta_id = :'datada' and ordem = 2 \gset
+select id as caio from public.participantes where aposta_id = :'datada' and ordem = 3 \gset
+
+select public.marcar_pagamento(:'bia', true);
+select is((select data_pagamento from public.participantes where id = :'bia'), null::date,
+  'sem data detalhada fica nulo');
+select public.marcar_pagamento(:'bia', false);
+select public.marcar_pagamento(:'bia', true, '2026-10-14');
+select is((select data_pagamento from public.participantes where id = :'bia'), null::date,
+  'data igual à da aposta vira nulo');
+select public.marcar_pagamento(:'bia', false);
+select throws_ok(format('select public.marcar_pagamento(%L, true, %L)', :'bia', '2026-10-13'),
+  '22023', null, 'data antes da aposta é recusada');
+select throws_ok(format('select public.marcar_pagamento(%L, true, %L)', :'bia',
+  (now() at time zone 'America/Sao_Paulo')::date + 1), '22023', null, 'data futura é recusada');
+select is((select count(pago_em)::int from public.participantes where id = :'bia'), 0,
+  'data recusada não confirma o pagamento');
+select throws_ok(format('select public.marcar_pagamento(%L, true, %L)', gen_random_uuid(),
+  '2026-10-13'), 'P0002', null, 'participante inexistente vem antes da checagem de data');
+
+select public.marcar_pagamento(:'bia', true, '2026-10-20');
+select is((select data_pagamento from public.participantes where id = :'bia'), '2026-10-20'::date,
+  'data depois da aposta é gravada');
+select public.marcar_pagamento(:'bia', true, '2026-10-13');
+select is((select data_pagamento from public.participantes where id = :'bia'), '2026-10-20'::date,
+  'quem já está pago não muda, nem com data inválida');
+
+select public.salvar_aposta(tests.aposta(jsonb_build_array(
+  jsonb_build_object('id', :'eu2', 'nome', 'Eu', 'eh_usuario', true),
+  jsonb_build_object('id', :'bia', 'nome', 'Bia'),
+  jsonb_build_object('id', :'caio', 'nome', 'Caio')))
+  || jsonb_build_object('data_aposta', '2026-10-15'), :'datada');
+select is((select data_pagamento from public.participantes where id = :'bia'), '2026-10-20'::date,
+  'editar mantém o dia do pagamento');
+
+select public.salvar_aposta(tests.aposta(jsonb_build_array(
+  jsonb_build_object('id', :'eu2', 'nome', 'Eu', 'eh_usuario', true),
+  jsonb_build_object('id', :'bia', 'nome', 'Bia'),
+  jsonb_build_object('id', :'caio', 'nome', 'Caio')))
+  || jsonb_build_object('data_aposta', '2026-10-20'), :'datada');
+select ok((select data_pagamento is null and pago_em is not null
+  from public.participantes where id = :'bia'),
+  'aposta movida para o dia do pagamento zera a data e mantém o pago');
+
+select public.marcar_pagamento(:'caio', true, '2026-10-22');
+select public.salvar_aposta(tests.aposta(jsonb_build_array(
+  jsonb_build_object('id', :'eu2', 'nome', 'Eu', 'eh_usuario', true),
+  jsonb_build_object('id', :'bia', 'nome', 'Bia'),
+  jsonb_build_object('id', :'caio', 'nome', 'Caio')))
+  || jsonb_build_object('data_aposta', '2026-10-25'), :'datada');
+select ok((select data_pagamento is null and pago_em is not null
+  from public.participantes where id = :'caio'),
+  'aposta movida para depois do pagamento zera a data');
+
+select public.marcar_pagamento(:'caio', false);
+select public.marcar_pagamento(:'caio', true, '2026-10-26');
+select public.marcar_pagamento(:'caio', false);
+select ok((select data_pagamento is null and pago_em is null
+  from public.participantes where id = :'caio'), 'desfazer limpa as duas colunas');
+select throws_ok(format('update public.participantes set data_pagamento = %L where id = %L',
+  '2026-10-26', :'caio'), '23514', null, 'a constraint recusa data sem pagamento');
 
 -- Isolamento
 select tests.autenticar(:'b_id');
