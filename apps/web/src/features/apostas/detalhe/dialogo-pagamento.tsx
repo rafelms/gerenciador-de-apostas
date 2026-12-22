@@ -117,6 +117,8 @@ export function DialogoPagamento({
         data,
       ),
     onSuccess: async () => {
+      // "Falta receber", na aba Mega da Virada, lê os mesmos pagamentos.
+      void queryClient.invalidateQueries({ queryKey: chaves.viradaApostas })
       // Espera a releitura: o diálogo fecha já com a situação nova na tela.
       await queryClient.invalidateQueries({ queryKey: chaves.aposta(apostaId) })
       onSalvo(pessoas.map((p) => p.id))

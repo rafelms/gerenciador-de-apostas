@@ -8,6 +8,7 @@ import {
   valorCotaConfere,
 } from '@shared/aposta.ts'
 import { formatarBRL, tentarDeReais } from '@shared/dinheiro.ts'
+import { ehSlugSuportado } from '@shared/regras/index.ts'
 import type { SlugModalidade } from '@shared/regras/tipos.ts'
 import { apostaSchema, type ApostaInput } from '@shared/schemas/aposta.ts'
 import type { FieldErrors, Resolver } from 'react-hook-form'
@@ -68,6 +69,19 @@ export function valoresIniciais(): FormAposta {
     dataAposta: hojeIso(),
     localCompra: '',
     observacao: '',
+  }
+}
+
+/** Aposta nova aberta por um link: `?modalidade=megasena&concurso=3100` já vem preenchido. */
+export function valoresDoLink(params: URLSearchParams): FormAposta {
+  const inicial = valoresIniciais()
+  const slug = params.get('modalidade') ?? ''
+  if (!ehSlugSuportado(slug)) return inicial
+  const concurso = params.get('concurso') ?? ''
+  return {
+    ...inicial,
+    modalidadeSlug: slug,
+    concursoInicial: /^[1-9]\d{0,5}$/.test(concurso) ? concurso : '',
   }
 }
 

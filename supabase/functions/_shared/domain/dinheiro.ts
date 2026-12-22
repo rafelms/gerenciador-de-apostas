@@ -150,6 +150,22 @@ export interface ParticipanteFracao {
 }
 
 /**
+ * Parte de cada participante no valor pago, na ordem recebida: a contribuição informada
+ * (se todos têm) ou o rateio pelos pesos (maior resto).
+ */
+export function partesDaDivisao(
+  valorPago: Centavos,
+  participantes: Pick<ParticipanteFracao, 'peso' | 'contribuicaoCentavos'>[],
+): Centavos[] {
+  const contribuicoes = participantes.flatMap((p) => p.contribuicaoCentavos ?? [])
+  if (contribuicoes.length === participantes.length && valorPago > 0) return contribuicoes
+  return ratearMaiorResto(
+    valorPago,
+    participantes.map((p) => p.peso),
+  )
+}
+
+/**
  * Parte do usuário no valor pago (seção 7.3):
  *   - se as contribuições foram informadas: contribuição do usuário ÷ valor pago
  *   - senão: o rateio pelos pesos (maior resto), a mesma parte mostrada na tabela da divisão
@@ -163,19 +179,6 @@ export function calcularGastoUsuario(
   if (participantes.length === 0) return valorPago
 
   const indice = participantes.findIndex((p) => p.ehUsuario)
-  const usuario = participantes[indice]
-  if (!usuario) throw new Error('A divisão precisa incluir o próprio usuário')
-
-  const temContribuicoes = participantes.every(
-    (p) => p.contribuicaoCentavos !== null && p.contribuicaoCentavos !== undefined,
-  )
-  if (temContribuicoes && valorPago > 0) {
-    // A própria contribuição do usuário já é a parte dele no gasto.
-    return usuario.contribuicaoCentavos as Centavos
-  }
-
-  return ratearMaiorResto(
-    valorPago,
-    participantes.map((p) => p.peso),
-  )[indice]!
+  if (indice < 0) throw new Error('A divisão precisa incluir o próprio usuário')
+  return partesDaDivisao(valorPago, participantes)[indice]!
 }

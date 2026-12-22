@@ -13,15 +13,15 @@ test.afterAll(async () => {
   await limparUsuariosDeTeste()
 })
 
-test('Mega da Virada: lista a fazer com marcas e apostas registradas do concurso 3100', async ({
+test('Mega da Virada: confere na hora, mostra quem falta pagar e abre a aposta preenchida', async ({
   page,
 }) => {
   const { email } = await criarUsuario('membro')
 
-  // Uma aposta da Mega-Sena no concurso 3100 e outra em outro concurso (esta não entra).
+  // Duas apostas no concurso 3100 (uma dividida) e outra em outro concurso (esta não entra).
   const api = clienteAnonimo()
   await api.auth.signInWithPassword({ email, password: SENHA_TESTE })
-  for (const concurso of [3100, 3090]) {
+  const salvar = async (concurso: number, jogos: number[][], pessoas: string[]) => {
     const { error } = await api.rpc('salvar_aposta', {
       p_aposta: {
         modalidade_slug: 'megasena',
@@ -29,68 +29,83 @@ test('Mega da Virada: lista a fazer com marcas e apostas registradas do concurso
         concurso_inicial: concurso,
         qtd_concursos: 1,
         data_aposta: '2026-11-21',
-        valor_pago_centavos: 600,
-        jogos: [[1, 2, 3, 4, 5, 6]],
-        participantes: [],
+        valor_pago_centavos: jogos.length * 600,
+        jogos,
+        participantes:
+          pessoas.length === 0
+            ? []
+            : ['Eu', ...pessoas].map((nome, i) => ({ nome, peso: 1, eh_usuario: i === 0 })),
       },
     })
     expect(error).toBeNull()
   }
+  await salvar(3100, [[1, 2, 3, 4, 5, 6]], [])
+  await salvar(
+    3100,
+    [
+      [1, 2, 3, 4, 30, 31],
+      [40, 41, 42, 43, 44, 45],
+    ],
+    ['Carla', 'Diego'],
+  )
+  await salvar(3090, [[1, 2, 3, 4, 5, 60]], [])
 
   await entrarPelaTela(page, email)
   await expect(page).toHaveURL('/')
   await page.goto('/virada')
 
   await expect(page.getByRole('heading', { name: 'Mega da Virada', level: 1 })).toBeVisible()
-  await expect(page.getByText('R$ 1.000.000.000,00')).toBeVisible()
-  await expect(page.getByText('1 em 50.063.860')).toBeVisible()
-  await expect(page.getByText('1 aposta, 1 jogo')).toBeVisible()
+  await expect(page.getByText('R$ 1 bilhão')).toBeVisible()
+  await expect(page.getByText('1 em 16.687.953')).toBeVisible()
+  await expect(page.getByText('Cobrem 14 das 60 dezenas')).toBeVisible()
+  await expect(page.getByText('2 apostas, 3 jogos')).toBeVisible()
+  await expect(page.getByText('Apostas a fazer')).toHaveCount(0)
 
-  // Lista a fazer: valida a descrição, adiciona, marca e remove.
-  await expect(page.getByText('Nenhuma aposta na lista')).toBeVisible()
-  await page.getByRole('button', { name: 'Adicionar' }).click()
-  await expect(page.getByText('Descreva a aposta')).toBeVisible()
-
-  await page.getByLabel('Aposta a fazer').fill('Bolão do trabalho')
-  await page.getByLabel('Valor (opcional)').fill('30,00')
-  await page.getByRole('button', { name: 'Adicionar' }).click()
-  await page.getByLabel('Aposta a fazer').fill('Jogos da família')
-  await page.getByRole('button', { name: 'Adicionar' }).click()
-
-  await expect(page.getByText('0 de 2')).toBeVisible()
-  await expect(page.getByText('Falta pagar R$ 30,00.')).toBeVisible()
-
-  await page.getByRole('checkbox', { name: 'Bolão do trabalho: feita' }).click()
-  await expect(page.getByText('1 de 2')).toBeVisible()
-  await expect(page.getByText('Faltam 1')).toBeVisible()
-  // A pendente sobe; a feita desce.
-  await expect(
-    page.getByRole('list', { name: 'Apostas a fazer' }).getByRole('listitem').first(),
-  ).toContainText('Jogos da família')
-
-  await page.reload()
-  await expect(page.getByRole('checkbox', { name: 'Bolão do trabalho: feita' })).toBeChecked()
-
-  await page.getByRole('button', { name: 'Remover Jogos da família' }).click()
-  await expect(page.getByText('1 de 1')).toBeVisible()
-  await expect(page.getByText('Tudo feito')).toBeVisible()
-
+  // Conferência na hora: uma dezena por vez, até o limite de 6.
+  const volante = page.getByRole('group', { name: 'Dezenas sorteadas' })
+  const melhores = page.getByRole('list', { name: 'Melhores jogos' })
+  await volante.getByRole('button', { name: 'Dezena 01' }).click()
+  await expect(page.getByText('Melhor jogo: 1 acerto')).toBeVisible()
+  for (const d of ['02', '03', '04', '05', '59'])
+    await volante.getByRole('button', { name: `Dezena ${d}` }).click()
+  await expect(page.getByText('2 jogos premiados')).toBeVisible()
+  await expect(melhores).toContainText('Quina')
+  await expect(melhores).toContainText('Quadra')
+  await expect(volante.getByRole('button', { name: 'Dezena 06' })).toBeDisabled()
   await semRolagemHorizontal(page)
+  await page.getByRole('button', { name: 'Limpar' }).click()
+  await expect(melhores).toHaveCount(0)
+
+  // Falta receber: R$ 12,00 por 3. Confirmar na aposta tira a pessoa da lista.
+  const receber = page.getByRole('list', { name: 'Falta receber' })
+  await expect(page.getByText(/R\$\s8,00 de quem divide/)).toBeVisible()
+  await expect(receber).toContainText('Diego')
+  await page.getByRole('list', { name: 'Apostas de Carla' }).getByRole('link').click()
+  await page.getByRole('checkbox', { name: 'Carla', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirmar pagamento' }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /^Confirmar$/ })
+    .click({ timeout: 8000 })
+  await expect(page.getByText('1 de 2 pessoas pagaram')).toBeVisible()
+  await page.goBack()
+  await expect(receber).toContainText('Diego')
+  await expect(receber).not.toContainText('Carla')
+
+  // Nova aposta já vem com a modalidade e o concurso.
+  await page.getByRole('link', { name: 'Nova aposta' }).first().click()
+  await expect(page).toHaveURL(/concurso=3100/)
+  const proximo = page.getByRole('button', { name: 'Próximo' })
+  if (await proximo.isVisible()) await proximo.click()
+  await expect(page.getByLabel('Concurso', { exact: true })).toHaveValue('3100')
 })
 
-test('Mega da Virada: cada usuário vê só a própria lista', async ({ page }) => {
-  const a = await criarUsuario('membro')
-  const b = await criarUsuario('membro')
-  const clienteA = clienteAnonimo()
-  await clienteA.auth.signInWithPassword({ email: a.email, password: SENHA_TESTE })
-  await clienteA
-    .from('virada_itens')
-    .insert({ concurso: 3100, descricao: 'Item secreto da A' })
-    .throwOnError()
-
-  await entrarPelaTela(page, b.email)
+test('Mega da Virada: sem apostas, só convida a registrar', async ({ page }) => {
+  const { email } = await criarUsuario('membro')
+  await entrarPelaTela(page, email)
   await expect(page).toHaveURL('/')
   await page.goto('/virada')
-  await expect(page.getByText('Nenhuma aposta na lista')).toBeVisible()
-  await expect(page.getByText('Item secreto da A')).toHaveCount(0)
+  await expect(page.getByText('Nenhuma aposta registrada ainda')).toBeVisible()
+  await expect(page.getByText('Conferir na hora')).toHaveCount(0)
+  await expect(page.getByText('Falta receber')).toHaveCount(0)
 })
