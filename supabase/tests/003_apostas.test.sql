@@ -51,7 +51,7 @@ insert into public.anexos (aposta_id, storage_path, mime, tamanho_bytes)
 values (:'aposta_b', :'b_id' || '/' || :'aposta_b' || '/foto.webp', 'image/webp', 1000);
 select tests.sair();
 
-select plan(43);
+select plan(46);
 
 -- ===========================================================================
 -- Isolamento: A não lê, não altera e não exclui nada de B (todas as tabelas)
@@ -212,6 +212,25 @@ select is((select gasto_usuario_centavos from public.vw_apostas_resumo where id 
   'divisão por quantidade: gasto do usuário = a parte dele no maior resto');
 select is((select qtd_participantes from public.vw_apostas_resumo where id = :'aposta_qtd'), 3,
   'divisão por quantidade: participantes genéricos contados');
+
+-- Divisão por nomes (sem contribuições): a view usa o mesmo maior resto da tabela "Divisão".
+create function pg_temp.gasto(p_valor bigint, p_participantes jsonb)
+returns bigint language plpgsql as $$
+declare v_id uuid;
+begin
+  v_id := public.salvar_aposta(jsonb_build_object(
+    'modalidade_slug', 'megasena', 'tipo', 'simples', 'concurso_inicial', 3070,
+    'data_aposta', '2026-11-21', 'valor_pago_centavos', p_valor,
+    'jogos', '[[1,2,3,4,5,6]]'::jsonb, 'participantes', p_participantes));
+  return (select gasto_usuario_centavos from public.vw_apostas_resumo where id = v_id);
+end $$;
+select is(pg_temp.gasto(1000, '[{"nome":"Eu","eh_usuario":true},{"nome":"Ana"},{"nome":"Bia"}]'), 334::bigint,
+  'R$ 10,00 por 3: o centavo que sobra fica com o 1º');
+select is(pg_temp.gasto(1000, '[{"nome":"Ana"},{"nome":"Bia"},{"nome":"Eu","eh_usuario":true}]'), 333::bigint,
+  'o usuário em último não leva o centavo da sobra');
+-- 100 × 1,5/3,75 = 40; × 1/3,75 = 26,67; × 1,25/3,75 = 33,33 → a sobra é do maior resto (2º).
+select is(pg_temp.gasto(100, '[{"nome":"Ana","peso":1.5},{"nome":"Eu","peso":1,"eh_usuario":true},{"nome":"Bia","peso":1.25}]'), 27::bigint,
+  'pesos decimais: a sobra vai para o maior resto');
 
 -- Exclusão em cascata pelo dono
 delete from public.apostas where id = :'aposta_b';

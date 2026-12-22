@@ -101,6 +101,7 @@ O CI **não usa secrets**. Tudo roda contra o Supabase local, com as chaves púb
 
 - Agendado em 4 horários (21h41, 23h13, 03h07 e 08h37 em Brasília), em minutos fora da hora cheia, e também pode ser disparado à mão. O GitHub **atrasa** execuções agendadas: em nov/2026, as de 01h30 e 12h00 UTC rodavam ~7 h depois. Vários horários garantem que pelo menos uma execução caia perto do sorteio; rodar a mais é inofensivo (idempotente, ~20 s).
 - Roda `scripts/buscar-resultados-caixa.mjs` no runner: pede à Edge Function `sync-resultados` os concursos que as apostas precisam (`/pendencias`), busca esses concursos na API da CAIXA **a partir do runner** (a CAIXA bloqueia a nuvem do Supabase, pendência P4) e entrega as respostas à function, que normaliza, grava, confere as apostas e processa os prazos de prêmios.
+- **Desde 28/11/2026 a CAIXA recusa também o runner (HTTP 403)** em todas as execuções verificadas; o job fica verde porque a API alternativa responde (spec, P4).
 - Se a CAIXA também não responder ao runner, o job segue: a function busca na API alternativa (spec, seção 10.1). O log mostra, por modalidade, se o último concurso veio da CAIXA, e o resumo traz `fonte` (`api_caixa` ou `api_alternativa`).
 - Também evita que o projeto Supabase gratuito pause por inatividade.
 - Falha em uma modalidade não derruba o job: vira um **aviso** no resumo do job e fica no `sync_logs`. O job falha se a resposta não for 200 ou se **todas** as modalidades falharem (aí o GitHub avisa por e-mail).
