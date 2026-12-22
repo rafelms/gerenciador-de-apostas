@@ -868,7 +868,7 @@ Ferramenta para os jogos de uma aposta ou para um conjunto colado/digitado. Foco
 
 ### 11.15 Mega da Virada
 - Tela `/virada`, para um concurso só: 3100, sorteio em 31/12/2026 (constantes em `apps/web/src/features/virada/virada.ts`). Fica no menu "Mais" e na sidebar até 7 dias depois do sorteio; depois disso a rota, o arquivo e a tabela podem ser removidos, ou as constantes atualizadas para o ano seguinte.
-- Mostra o prêmio estimado, a contagem até o sorteio, quantos jogos há (e quantas das 60 dezenas eles cobrem) e a chance de sena somando os jogos registrados.
+- Mostra o prêmio estimado, a contagem até o sorteio, quantos jogos há (e quantas das 60 dezenas eles cobrem) e a chance de sena: combinações de 6 dezenas diferentes cobertas pelos jogos, sobre as 50.063.860 possíveis (combinação repetida entre jogos conta uma vez).
 - **Conferir na hora:** volante para marcar as dezenas conforme saem no sorteio; mostra os acertos de cada jogo, do melhor para o pior. É só uma prévia no aparelho, não grava nada. Quando o resultado do concurso chega ao app, as dezenas dele substituem o volante.
 - **Falta receber:** quem ainda não pagou a parte, somando as apostas da Virada por nome, com link para confirmar na aposta (11.2). "Pessoa 2…N" (divisão só por quantidade) fica em "Pessoas sem nome".
 - "Nova aposta" abre o formulário com a modalidade e o concurso preenchidos (`/apostas/nova?modalidade=megasena&concurso=3100`).

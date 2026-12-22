@@ -38,7 +38,7 @@ export function ViradaPage() {
   )
   const idsValidos = new Set(validas.map((a) => a.id))
   const jogos = (registradas.data?.jogos ?? []).filter((j) => idsValidos.has(j.apostaId))
-  const chance = chanceDeSena(jogos.map((j) => j.dezenas.length))
+  const chance = chanceDeSena(jogos.map((j) => j.dezenas))
   const devedores = faltaReceber(validas, registradas.data?.participantes ?? [])
   const datas = Object.fromEntries(apostas.map((a) => [a.id, a.data_aposta ?? '']))
 
