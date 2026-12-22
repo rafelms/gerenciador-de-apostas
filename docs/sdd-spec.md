@@ -738,11 +738,11 @@ calcularIR(base, cfg):
 **Lista de apostas:**
 - Filtros: modalidade, tipo (simples/bolão/teimosinha), status, período, origem, "só premiadas"; busca por nº do concurso.
 - Ordenação: data, valor pago, saldo.
-- Card mobile: modalidade (cor), concurso(s), tipo, nº de jogos, pago, prêmio, badge de status, melhor acerto.
+- Uma linha por aposta, agrupadas pela data: modalidade (ponto de cor), concurso(s), status, tipo, nº de jogos, valor pago e desfecho (sua parte, acertos ou prêmio).
 - Paginação infinita (20 por página).
 - Ações em massa: excluir, exportar selecionadas.
 
-**Detalhe da aposta:** jogos com dezenas como bolinhas (acertadas destacadas em dourado), resultado do concurso, acertos por jogo, prêmio (bruto/IR/líquido), tabela de divisão, anexos e linha do tempo (criada → sorteio → conferida → resgatada).
+**Detalhe da aposta:** jogos com dezenas como bolinhas (acertadas destacadas em dourado), resultado do concurso, acertos por jogo, prêmio (bruto/IR/líquido), tabela de divisão, resumo (total pago, sua parte, data, local, observação) e anexos. A origem só aparece quando a aposta não foi digitada; o cartão de prêmio, só depois do resultado; peso e %, só quando a divisão não é igual.
 
 Editar: permitido; se já conferida, refaz a conferência automaticamente. Excluir: confirmação com nome da modalidade + concurso.
 
@@ -808,23 +808,17 @@ Tela "Configurações do sistema": alíquota de IR, limite de isenção, base do
 
 ### 11.7 Dashboard
 Período padrão: mês atual; seletor (mês, 3 meses, ano, tudo, personalizado) e filtro de modalidade.
-- **KPIs (cards):** Gasto, Recuperado, Saldo (verde/vermelho), ROI %, nº de apostas, taxa de apostas premiadas.
-- **Gráficos:**
-  - linha: gasto x recuperado por mês, mais saldo acumulado;
-  - barras: gasto por modalidade e por tipo (simples/bolão/teimosinha);
-  - barras: distribuição de acertos (quantos jogos fizeram 11, 12, 13… pontos);
-  - progresso do orçamento do mês.
-- **"Apostas que valeram a pena":**
-  - top 5 por saldo;
-  - top 5 por acertos;
-  - **"Quase lá"**: jogos a 1 acerto da faixa máxima (ex.: 14 na Lotofácil, quina na Mega).
-- **ROI por modalidade e por tipo** (tabela com gasto, recuperado, saldo e ROI).
-- Card "Próximos sorteios com apostas suas".
+Ordem da tela, do que se consulta sempre ao que se analisa de vez em quando:
+- **Resumo:** um cartão só, com o Saldo em destaque e, abaixo, Gasto, Recuperado, ROI, nº de apostas e % de premiadas.
+- **Últimas apostas**, ao lado de **Próximos sorteios** (só concursos com apostas suas) e do **orçamento do mês**.
+- **Evolução mês a mês** (linha): gasto x recuperado e saldo acumulado, a partir do primeiro mês com movimento, com a tabela de números.
+- **Gasto e retorno:** tabelas por modalidade e por tipo (gasto, recuperado, saldo e ROI). Substituem os gráficos de barras, que repetiam os mesmos números.
+- **Distribuição de acertos** (barras) e **apostas que valeram a pena:** top 5 por saldo, top 5 por acertos e **"Quase lá"** (jogos a 1 acerto da faixa máxima). Bloco sem dado não aparece.
 
 ### 11.8 Calendário
 - Visão mensal (desktop) e lista por semana (mobile).
 - Eventos: apostas feitas (data), sorteios com apostas do usuário, prêmios a resgatar e **vencimento do prazo de 90 dias**.
-- Legenda com cores; tocar no dia abre a lista; heatmap opcional de gasto por dia.
+- Legenda com cores no desktop (no celular cada evento já traz o nome); tocar no dia abre a lista; semanas sem eventos não aparecem no celular.
 
 ### 11.9 Orçamento e alertas
 - Orçamento mensal geral e, opcionalmente, por modalidade.
@@ -843,7 +837,7 @@ Ferramenta para os jogos de uma aposta ou para um conjunto colado/digitado. Foco
 - Rodapé fixo: "Estatísticas descritivas; todos os jogos têm a mesma probabilidade de sair."
 
 ### 11.11 Notificações internas
-- Sino no topo com badge de não lidas; página/lista com filtro e "marcar todas como lidas".
+- Sino com badge de não lidas (topo no celular, rodapé do painel lateral no desktop); página/lista com filtro e "marcar todas como lidas".
 - Atualização via **Supabase Realtime** (canal filtrado por `user_id`), com fallback de refetch a cada 60 s.
 - Tipos: resultado, prêmio, prêmio expirando, orçamento e sistema.
 - Retenção: apagar notificações lidas com mais de 90 dias (job).
@@ -854,7 +848,7 @@ Ferramenta para os jogos de uma aposta ou para um conjunto colado/digitado. Foco
 
 ### 11.13 Admin
 - **Usuários:** listar (nome, e-mail, papel, ativo, último acesso), convidar, desativar e reativar. Limite de 5.
-- **Métricas:** tabela e gráfico por usuário a partir de `fn_admin_metricas` (somente agregados) e totais gerais.
+- **Métricas:** tabela por usuário a partir de `fn_admin_metricas` (somente agregados) e totais gerais.
 - **Resultados:** sincronizar agora, ver log da última sincronização, lançar/editar resultado manual.
 - **Configurações:** seção 11.6.
 - Toda a área exige MFA (`aal2`); sem ele, redireciona para ativar MFA.
@@ -873,7 +867,7 @@ Ferramenta para os jogos de uma aposta ou para um conjunto colado/digitado. Foco
 - **Falta receber:** quem ainda não pagou a parte, somando as apostas da Virada por nome, com link para confirmar na aposta (11.2). "Pessoa 2…N" (divisão só por quantidade) fica em "Pessoas sem nome".
 - "Nova aposta" abre o formulário com a modalidade e o concurso preenchidos (`/apostas/nova?modalidade=megasena&concurso=3100`).
 - A lista "Apostas a fazer" saiu em 22/12/2026, por repetir o registro da aposta. A tabela `virada_itens` ficou no banco, sem uso, e pode ser removida junto com a aba.
-- **Registradas no app:** as apostas da Mega-Sena que cobrem o concurso, vindas da lista normal.
+- **Suas apostas:** as apostas da Mega-Sena que cobrem o concurso, vindas da lista normal.
 
 ---
 
@@ -884,6 +878,8 @@ Ferramenta para os jogos de uma aposta ou para um conjunto colado/digitado. Foco
 - Áreas de toque ≥ 44 px; navegação com o polegar.
 - Valores sempre com `tabular-nums`; dinheiro alinhado à direita em tabelas.
 - Estados obrigatórios em toda tela: carregando (skeleton), vazio (com ação sugerida), erro (com "tentar de novo").
+- **Um fato, um lugar:** nada de repetir a mesma informação na tela. Dado vazio ou óbvio não aparece; explicação só onde muda uma decisão.
+- **Menos caixas:** listas são linhas separadas por fio, não um cartão por item; sem cartão dentro de cartão, ícone em círculo decorativo ou faixa lateral colorida.
 - Acessibilidade: contraste AA, foco visível, `aria-label` em ícones, formulários com label e erro associados, respeito a `prefers-reduced-motion`.
 - Formatos BR: `R$ 1.234,56`, `dd/mm/aaaa`, fuso `America/Sao_Paulo`.
 
@@ -893,13 +889,13 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 | Papel | Claro | Escuro |
 |---|---|---|
 | Fundo da página | `cinza-100` #F2F2F4 | `noite-900` #101120 |
-| Superfície (cards) | branco, raio 24 px, sombra suave, sem borda | `noite-800` #1A1C2E com borda `noite-600` |
+| Superfície (cards) | branco, raio 16 px, sombra suave, sem borda | `noite-800` #1A1C2E com borda `noite-600` |
 | Borda / campos | `cinza-300` | `noite-600` |
 | Texto principal | `marinho-950` | `noite-100` |
 | Texto secundário | `cinza-600` #5E6178 | `noite-300` #A3A6C2 |
 | Primário (botões em pílula) | `marinho-900` + texto branco | `menta-400` + texto `marinho-950` |
-| Tinta (painel lateral, barra inferior, card de destaque) | `marinho-900` | `noite-950` |
-| Acento (nav ativa, botão "+", ícone do card de destaque) | `menta-400` + texto `marinho-950` | idem |
+| Tinta (painel lateral, barra inferior) | `marinho-900` | `noite-950` com borda |
+| Acento (nav ativa, botão "+") | `menta-400` + texto `marinho-950` | idem |
 | Destaque/prêmio | `ouro-500` (texto `ouro-700`) | `ouro-500` |
 | Lucro / prejuízo | `sucesso-600` / `perigo-600` | versões 400 |
 
@@ -907,23 +903,24 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 - A menta **nunca** é cor de texto sobre fundo claro (1,4:1): só fundo, com texto escuro em cima.
 - Gráficos: azul/laranja/água revalidados com o `validate_palette.js` sobre o branco e o `noite-800` (o aviso de contraste da água no claro é coberto pela tabela de números de cada gráfico).
 - Tema claro/escuro/sistema nas Configurações (salvo em `preferencias`).
-- **Cor por modalidade** só em detalhes (chip, faixa esquerda do card), nunca como fundo de área grande. Valores em `modalidades.cor_hex`.
+- **Cor por modalidade** só em detalhes (ponto do chip, com fio claro no tema escuro, e dezenas), nunca como fundo de área grande. Valores em `modalidades.cor_hex`.
 
 ### 12.3 Tipografia
 - **Outfit** (geométrica) nos títulos e números grandes; **Inter** no corpo, tabelas e formulários. As duas variáveis e auto-hospedadas (`@fontsource-variable/*`), sem Google Fonts por causa da CSP.
-- Números de destaque em peso leve e grande (saldo do dashboard em 48–60 px) com os **centavos em tom mais claro** (`MoneyText centavosSuaves`); KPIs em 24–30 px, peso 500.
+- Números de destaque em peso leve e grande (saldo do dashboard em 48–60 px) com os **centavos em tom mais claro** (`MoneyText centavosSuaves`); indicadores em 20–24 px, peso 500.
 - Escala do corpo: 12 / 14 / 16 (base) / 18 / 20.
 
 ### 12.4 Componentes próprios
 - `BolaDezena` (estados: neutra, marcada, acertada [ouro], sorteada).
 - `VolanteNumerico` (grade 5×N responsiva, contador e custo ao vivo).
 - `MoneyText` (formatação BRL, cor do sinal e centavos suaves).
-- `KpiCard` (com a variante `destaque`, o card escuro; no máximo um por tela), `ModalidadeChip`, `StatusBadge`, `EmptyState`, `ConfirmDialog`, `FiltroSheet` (bottom sheet no mobile, popover no desktop).
-- Botões e abas em **pílula** (a aba ativa fica no primário); campos com raio de 12 px.
+- `Indicadores`/`Indicador` (uma faixa só, dividida por fios), `ApostaLinha`, `ModalidadeChip`, `StatusBadge` (só "Premiada" tem fundo), `EmptyState`, `ConfirmDialog`, `FiltroSheet` (bottom sheet no mobile, popover no desktop).
+- Botões e abas em **pílula** (a aba ativa fica no primário); campos com raio de 12 px; dezenas do volante com raio de 8 px.
+- **Opção escolhida** (tipo, tema, bruto/líquido, modalidade) tem um estilo só, `classeOpcao` em `lib/estilos.ts`.
 
 ### 12.5 Navegação
-- **Mobile:** barra inferior flutuante em pílula escura com 5 itens — Início, Apostas, **[+] Nova** (círculo menta no centro), Calendário, Mais (Resultados, Analisador, Importar, Orçamento, Configurações, Admin).
-- **Desktop (≥ lg):** painel lateral escuro e flutuante com os mesmos itens (ativo em menta); topo com sino e avatar.
+- **Mobile:** barra inferior flutuante em pílula escura com 5 itens — Início, Apostas, **[+] Nova** (círculo menta no centro), Calendário, Mais (os grupos Sorteios, Ferramentas e Dados). Sino e conta ficam no topo.
+- **Desktop (≥ lg):** painel lateral escuro e flutuante com os mesmos itens e grupos (ativo em menta); conta e sino no rodapé do painel, sem barra no topo. Configurações, Notificações e Sair ficam no menu da conta e no sino.
 - **Telas públicas:** no desktop, painel escuro com a proposta do app à esquerda e o formulário à direita; no celular, só o formulário.
 
 ### 12.6 Rotas

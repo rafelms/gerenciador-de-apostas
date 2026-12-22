@@ -20,7 +20,7 @@ import {
 } from 'recharts'
 
 import type { PontoSerie } from './periodo'
-import { SERIES_BARRAS, SERIES_MENSAL } from './series'
+import { SERIES_MENSAL } from './series'
 
 const compacto = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -28,17 +28,11 @@ const compacto = new Intl.NumberFormat('pt-BR', {
   notation: 'compact',
   maximumFractionDigits: 1,
 })
-const reaisCompactos = (centavos: number) => compacto.format(centavos / 100)
+const reaisCompactos = (centavos: number) => compacto.format(centavos / 100).replace('-', '−')
 
 type PropsDica = TooltipContentProps<TooltipValueType, string | number>
 
 const eixo = { fill: 'var(--muted-foreground)', fontSize: 12 }
-
-function animar() {
-  return typeof window === 'undefined'
-    ? false
-    : !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 function Dica({ active, payload, label }: PropsDica) {
   if (!active || !payload?.length) return null
@@ -104,66 +98,12 @@ export function GraficoMensal({ serie }: { serie: PontoSerie[] }) {
             stroke={s.cor}
             strokeWidth={2}
             strokeDasharray={s.traco || undefined}
-            dot={comPontos ? { r: 4, strokeWidth: 2, fill: 'var(--card)' } : false}
+            dot={comPontos ? { r: 3, strokeWidth: 0, fill: s.cor } : false}
             activeDot={{ r: 5, stroke: 'var(--card)', strokeWidth: 2 }}
-            isAnimationActive={animar()}
-            animationDuration={300}
+            isAnimationActive={false}
           />
         ))}
       </LineChart>
-    </ResponsiveContainer>
-  )
-}
-
-export interface ItemBarras {
-  nome: string
-  gasto: number
-  recuperado: number
-}
-
-/** Barras horizontais de gasto e recuperado por categoria (nomes legíveis no celular). */
-export function GraficoGastoRecuperado({ itens }: { itens: ItemBarras[] }) {
-  const altura = Math.max(120, itens.length * 64 + 32)
-  return (
-    <ResponsiveContainer width="100%" height={altura}>
-      <BarChart
-        accessibilityLayer={false}
-        data={itens}
-        layout="vertical"
-        margin={{ top: 0, right: 12, bottom: 0, left: 0 }}
-        barGap={2}
-        barCategoryGap="20%"
-      >
-        <CartesianGrid horizontal={false} stroke="var(--border)" />
-        <XAxis
-          type="number"
-          tickFormatter={reaisCompactos}
-          tick={eixo}
-          tickLine={false}
-          axisLine={false}
-        />
-        <YAxis
-          type="category"
-          dataKey="nome"
-          tick={eixo}
-          tickLine={false}
-          axisLine={false}
-          width={92}
-        />
-        <Tooltip content={Dica} cursor={{ fill: 'var(--muted)', opacity: 0.5 }} />
-        {SERIES_BARRAS.map((s) => (
-          <Bar
-            key={s.chave}
-            dataKey={s.chave}
-            name={s.nome}
-            fill={s.cor}
-            radius={[0, 4, 4, 0]}
-            maxBarSize={20}
-            isAnimationActive={animar()}
-            animationDuration={300}
-          />
-        ))}
-      </BarChart>
     </ResponsiveContainer>
   )
 }
@@ -199,8 +139,7 @@ export function GraficoAcertos({ itens }: { itens: { acertos: number; qtd: numbe
           fill="var(--serie-1)"
           radius={[4, 4, 0, 0]}
           maxBarSize={32}
-          isAnimationActive={animar()}
-          animationDuration={300}
+          isAnimationActive={false}
         />
       </BarChart>
     </ResponsiveContainer>

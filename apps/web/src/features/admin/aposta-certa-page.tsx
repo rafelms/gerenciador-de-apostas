@@ -1,13 +1,13 @@
 import type { Faixa } from '@shared/regras/tipos.ts'
 import { useQuery } from '@tanstack/react-query'
-import { Crosshair, Hash, Loader2, RefreshCw, Sparkles, Target, Trophy } from 'lucide-react'
+import { Crosshair, Loader2, RefreshCw, Target } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { CabecalhoPagina } from '@/components/cabecalho-pagina'
 import { Campo } from '@/components/campo'
 import { EmptyState } from '@/components/empty-state'
-import { KpiCard } from '@/components/kpi-card'
+import { Indicador, Indicadores } from '@/components/kpi-card'
 import { ModalidadeChip } from '@/components/modalidade-chip'
 import { SelectNativo } from '@/components/select-nativo'
 import { Badge } from '@/components/ui/badge'
@@ -276,10 +276,9 @@ function Resultado({
         <h2 id="titulo-resumo" className="sr-only">
           Resumo
         </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <KpiCard
+        <Indicadores>
+          <Indicador
             titulo="Apostas conferidas"
-            icone={Hash}
             valor={resumo.analisadas.toLocaleString('pt-BR')}
             detalhe={
               resumo.analisadas < limite
@@ -287,10 +286,8 @@ function Resultado({
                 : `As ${limite} mais recentes`
             }
           />
-          <KpiCard
-            destaque
+          <Indicador
             titulo={`Prêmio máximo · ${topo.nome}`}
-            icone={Trophy}
             valor={plural(resumo.comPremioMaximo, 'aposta', 'apostas')}
             detalhe={
               resumo.comPremioMaximo > 0
@@ -298,21 +295,19 @@ function Resultado({
                 : 'Prêmio máximo em nenhum outro concurso'
             }
           />
-          <KpiCard
+          <Indicador
             titulo="Teriam algum prêmio"
-            icone={Sparkles}
             valor={plural(resumo.comPremio, 'aposta', 'apostas')}
             detalhe="Em pelo menos um outro concurso"
           />
-          <KpiCard
+          <Indicador
             titulo="Melhor acerto"
-            icone={Target}
             valor={
               resumo.melhorAcerto === null ? '—' : plural(resumo.melhorAcerto, 'acerto', 'acertos')
             }
             detalhe={`Contra ${plural(resumo.concursosComparados, 'concurso guardado', 'concursos guardados')}`}
           />
-        </div>
+        </Indicadores>
         {resumo.concursosComparados < POUCOS_CONCURSOS && (
           <p className="mt-3 text-sm text-muted-foreground">
             Poucos concursos da {modalidade.nome} guardados para comparar.{' '}

@@ -40,7 +40,7 @@ import {
   type FiltrosApostas,
   type ResumoAposta,
 } from './api'
-import { ApostaCard } from './aposta-card'
+import { ApostaLinha, ListaApostas } from './aposta-card'
 import {
   filtrosAtivos,
   filtrosDaUrl,
@@ -259,26 +259,26 @@ export function ApostasListaPage() {
   const nomeModalidade = modalidades?.find((m) => m.slug === filtros.modalidade)?.nome
   const ativos = filtrosAtivos(filtros, nomeModalidade)
 
-  const cards = (itens: ResumoAposta[]) => (
-    <ul className="grid gap-3 lg:grid-cols-2">
+  const linhas = (itens: ResumoAposta[], mostrarData: boolean, rotulo?: string) => (
+    <ListaApostas rotulo={rotulo}>
       {itens.map((a) => (
-        <li key={a.id}>
-          <ApostaCard
-            aposta={a}
-            selecionando={selecionando}
-            selecionada={selecionadas.has(a.id!)}
-            onSelecionar={(sel) =>
-              setSelecionadas((s) => {
-                const novo = new Set(s)
-                if (sel) novo.add(a.id!)
-                else novo.delete(a.id!)
-                return novo
-              })
-            }
-          />
-        </li>
+        <ApostaLinha
+          key={a.id}
+          aposta={a}
+          mostrarData={mostrarData}
+          selecionando={selecionando}
+          selecionada={selecionadas.has(a.id!)}
+          onSelecionar={(sel) =>
+            setSelecionadas((s) => {
+              const novo = new Set(s)
+              if (sel) novo.add(a.id!)
+              else novo.delete(a.id!)
+              return novo
+            })
+          }
+        />
       ))}
-    </ul>
+    </ListaApostas>
   )
 
   return (
@@ -294,8 +294,12 @@ export function ApostasListaPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <form onSubmit={buscar} className="flex min-w-0 flex-1 basis-56 gap-2" role="search">
+      <div className="mb-4 flex flex-wrap gap-2 max-sm:gap-x-1 max-sm:[&>button]:px-3 max-sm:[&>button]:text-sm max-sm:[&>a]:px-3 max-sm:[&>a]:text-sm">
+        <form
+          onSubmit={buscar}
+          className="flex min-w-0 flex-1 basis-full gap-2 sm:basis-56"
+          role="search"
+        >
           <Label htmlFor="busca-concurso" className="sr-only">
             Buscar por número do concurso
           </Label>
@@ -326,7 +330,7 @@ export function ApostasListaPage() {
           <PainelFiltros key={params.toString()} filtros={filtros} aplicar={aplicar} />
         </FiltroSheet>
         <Button
-          variant={selecionando ? 'secondary' : 'outline'}
+          variant={selecionando ? 'secondary' : 'ghost'}
           onClick={() => {
             setSelecionando((s) => !s)
             setSelecionadas(new Set())
@@ -336,7 +340,7 @@ export function ApostasListaPage() {
           <ListChecks aria-hidden="true" /> {selecionando ? 'Cancelar' : 'Selecionar'}
         </Button>
         {!selecionando && (
-          <Button asChild variant="outline">
+          <Button asChild variant="ghost">
             <Link to={`/exportar?${filtrosParaUrl(filtros).toString()}`}>
               <FileDown aria-hidden="true" /> Exportar
             </Link>
@@ -363,7 +367,7 @@ export function ApostasListaPage() {
 
       {selecionando && (
         <div
-          className="sticky top-16 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2"
+          className="sticky top-16 z-10 lg:top-3 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-2 shadow-card"
           role="toolbar"
           aria-label="Ações em massa"
         >
@@ -373,6 +377,7 @@ export function ApostasListaPage() {
           <Button
             variant="ghost"
             size="sm"
+            className="min-h-11"
             onClick={() => setSelecionadas(new Set(apostas.map((a) => a.id!)))}
           >
             Todas
@@ -381,6 +386,7 @@ export function ApostasListaPage() {
           <Button
             variant="outline"
             size="sm"
+            className="min-h-11"
             disabled={selecionadas.size === 0}
             onClick={() => navigate('/exportar', { state: { ids: [...selecionadas] } })}
           >
@@ -393,7 +399,12 @@ export function ApostasListaPage() {
             destrutivo
             onConfirmar={() => excluir.mutateAsync()}
           >
-            <Button variant="destructive" size="sm" disabled={selecionadas.size === 0}>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="min-h-11"
+              disabled={selecionadas.size === 0}
+            >
               <Trash2 aria-hidden="true" /> Excluir
             </Button>
           </ConfirmDialog>
@@ -401,9 +412,9 @@ export function ApostasListaPage() {
       )}
 
       {consulta.isPending && (
-        <div className="grid gap-3 lg:grid-cols-2" aria-busy="true">
+        <div className="grid gap-3" aria-busy="true">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-36 w-full rounded-2xl" />
+            <Skeleton key={i} className="h-20 w-full rounded-2xl" />
           ))}
         </div>
       )}
@@ -450,18 +461,22 @@ export function ApostasListaPage() {
 
       {apostas.length > 0 &&
         (filtros.ordem === 'data' ? (
-          <div className="grid gap-6">
+          <div className="grid gap-4">
             {agruparPorDia(apostas).map((g) => (
-              <section key={g.dia} aria-labelledby={`dia-${g.dia}`} className="grid gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id={`dia-${g.dia}`} className="text-sm font-semibold text-muted-foreground">
+              <section key={g.dia} aria-labelledby={`dia-${g.dia}`} className="grid gap-1">
+                <div className="flex min-h-11 items-center justify-between gap-2">
+                  <h2
+                    id={`dia-${g.dia}`}
+                    className="font-sans text-sm font-medium text-muted-foreground"
+                  >
                     {g.dia ? formatarData(g.dia) : 'Sem data'}
                   </h2>
                   {g.dia && (
                     <BotaoCopiar
-                      variant="outline"
-                      texto="Copiar lote"
-                      aria-label={`Copiar lote de ${formatarData(g.dia)}`}
+                      variant="ghost"
+                      className="min-h-11 text-muted-foreground"
+                      texto="Copiar o dia"
+                      aria-label={`Copiar o dia ${formatarData(g.dia)}`}
                       mensagemSucesso="Apostas do dia copiadas."
                       obterTexto={async () =>
                         textoDoLote(g.dia, await apostasParaCopiar(await idsDoDia(filtros, g.dia)))
@@ -469,12 +484,12 @@ export function ApostasListaPage() {
                     />
                   )}
                 </div>
-                {cards(g.apostas)}
+                {linhas(g.apostas, false)}
               </section>
             ))}
           </div>
         ) : (
-          cards(apostas)
+          linhas(apostas, true, 'Apostas')
         ))}
 
       <div ref={sentinela} className="flex justify-center py-6">

@@ -109,10 +109,7 @@ export function CalendarioPage() {
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Calendário"
-        descricao="Apostas feitas, sorteios com apostas suas, prêmios e prazos de resgate."
-      />
+      <CabecalhoPagina titulo="Calendário" />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
@@ -149,7 +146,7 @@ export function CalendarioPage() {
       </div>
 
       <ul
-        className="mb-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground"
+        className="mb-4 hidden flex-wrap gap-x-4 gap-y-2 text-sm lg:flex text-muted-foreground"
         aria-label="Legenda"
       >
         {ORDEM.map((t) => (
@@ -178,10 +175,7 @@ export function CalendarioPage() {
           {/* Desktop: grade do mês + painel do dia escolhido. */}
           <div className="hidden gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
             <Card className="p-3">
-              <table
-                className="w-full table-fixed border-separate border-spacing-1"
-                aria-label={`Dias de ${rotuloMes(mes)}`}
-              >
+              <table className="w-full table-fixed" aria-label={`Dias de ${rotuloMes(mes)}`}>
                 <thead>
                   <tr>
                     {DIAS_SEMANA.map((d) => (
@@ -203,7 +197,7 @@ export function CalendarioPage() {
                         const resumo = contagem(doDia)
                         const selecionado = doMes && data === dia
                         return (
-                          <td key={data} className="align-top">
+                          <td key={data} className="border-t p-0.5 align-top">
                             {doMes ? (
                               <button
                                 type="button"
@@ -220,8 +214,8 @@ export function CalendarioPage() {
                                     : 'nada'
                                 }`}
                                 className={cn(
-                                  'flex h-24 w-full flex-col gap-1 rounded-lg border p-1.5 text-left transition-colors duration-150 hover:bg-accent',
-                                  selecionado && 'border-primary ring-2 ring-primary/30',
+                                  'flex h-22 w-full flex-col gap-1 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-accent',
+                                  selecionado && 'inset-ring-2 inset-ring-primary',
                                   data === hoje && 'bg-accent',
                                 )}
                               >
@@ -246,7 +240,7 @@ export function CalendarioPage() {
                                 </span>
                               </button>
                             ) : (
-                              <span className="block h-24" aria-hidden="true" />
+                              <span className="block h-22" aria-hidden="true" />
                             )}
                           </td>
                         )
@@ -257,7 +251,7 @@ export function CalendarioPage() {
               </table>
             </Card>
             <Card className="h-fit gap-3 p-5" role="region" aria-labelledby="titulo-dia">
-              <h2 id="titulo-dia" className="font-semibold first-letter:uppercase">
+              <h2 id="titulo-dia" className="text-lg font-medium first-letter:uppercase">
                 {rotuloDia(dia)}
               </h2>
               <ListaEventos eventos={porDia.get(dia) ?? []} hoje={hoje} />
@@ -268,6 +262,7 @@ export function CalendarioPage() {
           <ol className="grid gap-4 lg:hidden" aria-label={`Semanas de ${rotuloMes(mes)}`}>
             {semanas.map((semana) => {
               const dias = semana.filter((d) => d.doMes && porDia.has(d.data))
+              if (dias.length === 0) return null
               return (
                 <li key={semana[0]!.data}>
                   <Card
@@ -278,24 +273,20 @@ export function CalendarioPage() {
                     <h3 className="text-sm font-semibold text-muted-foreground">
                       Semana de {rotuloSemana(semana)}
                     </h3>
-                    {dias.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Nada nesta semana.</p>
-                    ) : (
-                      dias.map(({ data }) => (
-                        <div key={data} className="grid gap-1">
-                          <h4
-                            className={cn(
-                              'font-medium first-letter:uppercase',
-                              data === hoje && 'text-primary',
-                            )}
-                          >
-                            {rotuloDia(data)}
-                            {data === hoje && ' (hoje)'}
-                          </h4>
-                          <ListaEventos eventos={porDia.get(data)!} hoje={hoje} />
-                        </div>
-                      ))
-                    )}
+                    {dias.map(({ data }) => (
+                      <div key={data} className="grid gap-1">
+                        <h4
+                          className={cn(
+                            'font-medium first-letter:uppercase',
+                            data === hoje && 'text-primary',
+                          )}
+                        >
+                          {rotuloDia(data)}
+                          {data === hoje && ' (hoje)'}
+                        </h4>
+                        <ListaEventos eventos={porDia.get(data)!} hoje={hoje} />
+                      </div>
+                    ))}
                   </Card>
                 </li>
               )

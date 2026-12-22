@@ -1,15 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { formatarBRL, tentarDeReais } from '@shared/dinheiro.ts'
-import {
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Info,
-  PiggyBank,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, PiggyBank, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -80,13 +71,8 @@ export function OrcamentoPage() {
     <>
       <CabecalhoPagina
         titulo="Orçamento"
-        descricao="Um limite mensal para acompanhar quanto você gasta com apostas."
+        descricao="Um aviso ao chegar a 80% e a 100% do limite. Nenhuma aposta é bloqueada."
       />
-
-      <p className="mb-6 flex gap-2 rounded-lg border bg-card p-3 text-sm text-muted-foreground">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />O orçamento só avisa: nenhuma
-        aposta é bloqueada. Você recebe uma notificação ao chegar a 80% e a 100% do limite.
-      </p>
 
       <div className="mb-4 flex items-center gap-1">
         <Button
@@ -217,9 +203,9 @@ function LinhaOrcamento({
           </Button>
         </form>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-3 -mb-2 flex flex-wrap">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             className="min-h-11"
             onClick={() => {
@@ -288,7 +274,7 @@ function NovoLimite({
 
   return (
     <Card className="gap-4 p-5" role="region" aria-labelledby="titulo-novo-limite">
-      <h2 id="titulo-novo-limite" className="font-semibold">
+      <h2 id="titulo-novo-limite" className="text-lg font-medium">
         Novo limite
       </h2>
       <form onSubmit={enviar} className="grid gap-4">

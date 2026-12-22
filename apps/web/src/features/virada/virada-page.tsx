@@ -1,14 +1,14 @@
 import { formatarBRL } from '@shared/dinheiro.ts'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, PartyPopper, Plus, RefreshCw, Target, Ticket } from 'lucide-react'
+import { Plus, RefreshCw, Ticket } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { CabecalhoPagina } from '@/components/cabecalho-pagina'
 import { EmptyState } from '@/components/empty-state'
-import { KpiCard } from '@/components/kpi-card'
+import { Indicador, Indicadores } from '@/components/kpi-card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ApostaCard } from '@/features/apostas/aposta-card'
+import { ApostaLinha, ListaApostas } from '@/features/apostas/aposta-card'
 import { formatarData, hojeIso } from '@/lib/formatadores'
 import { chaves } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
@@ -56,24 +56,15 @@ export function ViradaPage() {
         }
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard
+      <Indicadores rotulo="Mega da Virada em números" className="mb-8">
+        <Indicador
           titulo="Prêmio estimado"
-          icone={PartyPopper}
           valor={VIRADA.premio}
-          detalhe="Estimativa divulgada pela CAIXA"
-          destaque
+          detalhe={textoContagem(hojeIso())}
           className="col-span-2 lg:col-span-1"
         />
-        <KpiCard
-          titulo="Sorteio"
-          icone={CalendarClock}
-          valor={formatarData(VIRADA.data)}
-          detalhe={textoContagem(hojeIso())}
-        />
-        <KpiCard
+        <Indicador
           titulo="Seus jogos"
-          icone={Ticket}
           valor={registradas.data ? jogos.length : '—'}
           detalhe={
             jogos.length > 0
@@ -81,20 +72,14 @@ export function ViradaPage() {
               : 'Nenhum jogo registrado'
           }
         />
-        <KpiCard
+        <Indicador titulo="Sua parte" valor={formatarBRL(gasto)} detalhe="No total das apostas" />
+        <Indicador
           titulo="Chance de sena"
-          icone={Target}
-          valor={
-            chance.umEm ? (
-              <span className="text-2xl">1 em {chance.umEm.toLocaleString('pt-BR')}</span>
-            ) : (
-              '—'
-            )
-          }
+          valor={chance.umEm ? `1 em ${chance.umEm.toLocaleString('pt-BR')}` : '—'}
           detalhe="Somando os jogos registrados"
           className="col-span-2 lg:col-span-1"
         />
-      </div>
+      </Indicadores>
 
       <div className={cn('grid gap-8 lg:items-start', jogos.length > 0 && 'lg:grid-cols-2')}>
         {jogos.length > 0 && (
@@ -107,13 +92,13 @@ export function ViradaPage() {
         <section aria-labelledby="titulo-registradas" className="grid gap-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 id="titulo-registradas" className="text-xl font-medium">
-                Registradas no app
+              <h2 id="titulo-registradas" className="text-lg font-medium">
+                Suas apostas
               </h2>
               <p className="text-sm text-muted-foreground">
                 {apostas.length === 0
                   ? `Apostas da Mega-Sena que valem para o concurso ${VIRADA.concurso}.`
-                  : `${apostas.length} ${apostas.length === 1 ? 'aposta' : 'apostas'}, ${qtdJogos} ${qtdJogos === 1 ? 'jogo' : 'jogos'} · sua parte: ${formatarBRL(gasto)}`}
+                  : `${apostas.length} ${apostas.length === 1 ? 'aposta' : 'apostas'}, ${qtdJogos} ${qtdJogos === 1 ? 'jogo' : 'jogos'}`}
               </p>
             </div>
             {apostas.length > 0 && (
@@ -150,11 +135,11 @@ export function ViradaPage() {
             />
           )}
           {apostas.length > 0 && (
-            <div className="grid gap-3">
+            <ListaApostas>
               {apostas.map((a) => (
-                <ApostaCard key={a.id} aposta={a} />
+                <ApostaLinha key={a.id} aposta={a} />
               ))}
-            </div>
+            </ListaApostas>
           )}
         </section>
       </div>

@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
-  Circle,
   Clock,
   Pencil,
   RefreshCw,
@@ -20,9 +19,9 @@ import { toast } from 'sonner'
 
 import { BolaDezena, ListaDezenas } from '@/components/bola-dezena'
 import { BotaoCopiar } from '@/components/botao-copiar'
+import { CabecalhoPagina } from '@/components/cabecalho-pagina'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EmptyState } from '@/components/empty-state'
-import { ModalidadeChip } from '@/components/modalidade-chip'
 import { MoneyText } from '@/components/money-text'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
@@ -34,8 +33,9 @@ import {
   carregarConfigPremio,
   type ConcursoDaAposta,
 } from '@/features/conferencia/api'
-import { formatarData, formatarDataHora } from '@/lib/formatadores'
+import { formatarData } from '@/lib/formatadores'
 import { chaves } from '@/lib/query-keys'
+import { classeOpcao } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 import { AnexosCard } from '@/features/anexos/anexos-card'
 import { carregarAposta, excluirApostas, type ApostaCompleta } from './api'
@@ -79,10 +79,8 @@ function SeletorConcurso({
             aria-label={`Concurso ${c.numero}, ${estado}`}
             onClick={() => onSelecionar(c.numero)}
             className={cn(
-              'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold tabular-nums transition-colors duration-150',
-              ativo
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'bg-card hover:bg-accent',
+              'inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums transition-colors duration-150',
+              classeOpcao(ativo),
             )}
           >
             <Icone
@@ -98,7 +96,7 @@ function SeletorConcurso({
 }
 
 /**
- * Busca o resultado na hora (sem esperar o cron das 22h30): útil para a aposta
+ * Busca o resultado na hora (sem esperar a sincronização automática): útil para a aposta
  * registrada depois do sorteio ou quando o resultado acabou de sair.
  */
 function ConferirAgora({ apostaId }: { apostaId: string }) {
@@ -141,6 +139,8 @@ function Jogos({
   regra: RegraModalidade
 }) {
   const sorteadas = concurso?.resultado?.dezenas ?? null
+  // O tamanho de cada jogo só informa algo quando eles não são iguais.
+  const tamanhosDiferentes = new Set(aposta.aposta_jogos.map((j) => j.dezenas.length)).size > 1
   const naoOficial = concurso?.resultado?.fonte === 'usuario'
   const informar = (atual: ConcursoDaAposta['resultado']) =>
     concurso && (
@@ -162,7 +162,7 @@ function Jogos({
       </CardHeader>
       <CardContent className="grid gap-4">
         {concurso?.resultado ? (
-          <div className="grid gap-2 rounded-lg bg-muted/60 p-3">
+          <div className="grid gap-2 border-b pb-4">
             <p className="text-sm font-medium">
               Resultado do concurso {concurso.numero} (
               {formatarData(concurso.resultado.dataSorteio)})
@@ -218,8 +218,8 @@ function Jogos({
               <li key={j.ordem} className="grid gap-2">
                 <p className="text-sm font-medium">
                   Jogo {j.ordem}{' '}
-                  <span className="text-muted-foreground">
-                    · {j.dezenas.length} dezenas
+                  <span className="text-muted-foreground tabular-nums">
+                    {tamanhosDiferentes && `· ${j.dezenas.length} dezenas`}
                     {acertos !== null && ` · ${acertos} ${acertos === 1 ? 'acerto' : 'acertos'}`}
                   </span>
                   {premiado && (
@@ -236,77 +236,6 @@ function Jogos({
               </li>
             )
           })}
-        </ol>
-      </CardContent>
-    </Card>
-  )
-}
-
-function LinhaDoTempo({
-  aposta,
-  concursos,
-}: {
-  aposta: ApostaCompleta
-  concursos: ConcursoDaAposta[]
-}) {
-  const sorteados = concursos.filter((c) => c.resultado)
-  const premios = concursos.flatMap((c) => (c.premio ? [c.premio] : []))
-  const comValor = premios.filter((p) => p.liquido_usuario_centavos > 0)
-  const resgatados = comValor.filter((p) => p.status === 'resgatado')
-  const todos = sorteados.length === concursos.length && concursos.length > 0
-  const ultimoSorteio = sorteados.at(-1)?.resultado?.dataSorteio
-  const passos = [
-    { rotulo: 'Registrada', detalhe: formatarDataHora(aposta.created_at), feito: true },
-    {
-      rotulo: 'Sorteio',
-      detalhe:
-        sorteados.length === 0
-          ? `Concurso ${aposta.concurso_inicial}`
-          : `${sorteados.length} de ${concursos.length} ${concursos.length === 1 ? 'concurso' : 'concursos'}${ultimoSorteio ? ` · ${formatarData(ultimoSorteio)}` : ''}`,
-      feito: sorteados.length > 0,
-    },
-    {
-      rotulo: 'Conferida',
-      detalhe:
-        sorteados.length === 0 ? 'Automática após o sorteio' : todos ? 'Concluída' : 'Em andamento',
-      feito: todos,
-    },
-    {
-      rotulo: 'Resgatada',
-      detalhe:
-        comValor.length === 0
-          ? '—'
-          : resgatados.length === comValor.length
-            ? 'Concluído'
-            : `${resgatados.length} de ${comValor.length} prêmios`,
-      feito: comValor.length > 0 && resgatados.length === comValor.length,
-    },
-  ]
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Linha do tempo</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ol className="grid gap-3">
-          {passos.map((p) => (
-            <li key={p.rotulo} className="flex items-start gap-3">
-              {p.feito ? (
-                <CheckCircle2 className="mt-0.5 size-5 text-lucro" aria-hidden="true" />
-              ) : (
-                <Circle className="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
-              )}
-              <div>
-                <p className="font-medium">
-                  {p.rotulo}
-                  <span className="sr-only">{p.feito ? ' (concluído)' : ' (pendente)'}</span>
-                </p>
-                <p className="text-sm text-muted-foreground">{p.detalhe}</p>
-              </div>
-            </li>
-          ))}
         </ol>
       </CardContent>
     </Card>
@@ -410,70 +339,70 @@ export function ApostaDetalhePage() {
 
   return (
     <>
-      <div className="mb-6 grid gap-3">
-        <Link
-          to="/apostas"
-          className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" /> Apostas
-        </Link>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {nome} {faixaConcursos}
-          </h1>
-          <StatusBadge status={a.status} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <ModalidadeChip
-            nome={nome}
-            cor={a.modalidades?.cor_hex ?? '#6A6F9E'}
-            className="text-foreground"
-          />
-          <span>· {rotulosTipo[a.tipo]}</span>
-          {a.tipo === 'bolao' && (
-            <span>
-              · {a.bolao_cotas_usuario} de {a.bolao_total_cotas} cotas
-              {a.bolao_numero_cota && ` (cota ${a.bolao_numero_cota}/${a.bolao_total_cotas})`}
-            </span>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link to={`/apostas/${a.id}/editar`}>
-              <Pencil aria-hidden="true" /> Editar
-            </Link>
-          </Button>
-          <BotaoCopiar
-            variant="outline"
-            size="default"
-            texto="Copiar"
-            aria-label={`Copiar jogos de ${nome} ${faixaConcursos}`}
-            mensagemSucesso="Jogos copiados."
-            obterTexto={() =>
-              textoDaAposta({
-                modalidadeNome: nome,
-                tipo: a.tipo,
-                concursoInicial: a.concurso_inicial,
-                qtdConcursos: a.qtd_concursos,
-                jogos: a.aposta_jogos.map((j) => j.dezenas),
-              })
-            }
-          />
-          <ConfirmDialog
-            titulo={`Excluir a aposta ${nome} ${faixaConcursos}?`}
-            descricao="Os jogos, a divisão e os anexos também serão excluídos. Não dá para desfazer."
-            textoConfirmar="Excluir"
-            destrutivo
-            onConfirmar={() => excluir.mutateAsync()}
+      <CabecalhoPagina
+        voltar={
+          <Link
+            to="/apostas"
+            className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
-            <Button variant="outline" className="text-destructive">
-              <Trash2 aria-hidden="true" /> Excluir
+            <ArrowLeft className="size-4" aria-hidden="true" /> Apostas
+          </Link>
+        }
+        titulo={`${nome} ${faixaConcursos}`}
+        descricao={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span
+              className="size-2.5 rounded-full dark:ring-1 dark:ring-white/45"
+              style={{ backgroundColor: a.modalidades?.cor_hex ?? '#6A6F9E' }}
+              aria-hidden="true"
+            />
+            <span>
+              {rotulosTipo[a.tipo]}
+              {a.tipo === 'bolao' &&
+                ` · ${a.bolao_cotas_usuario} de ${a.bolao_total_cotas} cotas${a.bolao_numero_cota ? ` (cota ${a.bolao_numero_cota}/${a.bolao_total_cotas})` : ''}`}
+            </span>
+            <StatusBadge status={a.status} />
+          </span>
+        }
+        acoes={
+          <div className="-ml-1 flex gap-1 max-sm:*:px-3 max-sm:*:text-sm">
+            <Button asChild variant="outline">
+              <Link to={`/apostas/${a.id}/editar`}>
+                <Pencil aria-hidden="true" /> Editar
+              </Link>
             </Button>
-          </ConfirmDialog>
-        </div>
-      </div>
+            <BotaoCopiar
+              variant="ghost"
+              size="default"
+              texto="Copiar"
+              aria-label={`Copiar jogos de ${nome} ${faixaConcursos}`}
+              mensagemSucesso="Jogos copiados."
+              obterTexto={() =>
+                textoDaAposta({
+                  modalidadeNome: nome,
+                  tipo: a.tipo,
+                  concursoInicial: a.concurso_inicial,
+                  qtdConcursos: a.qtd_concursos,
+                  jogos: a.aposta_jogos.map((j) => j.dezenas),
+                })
+              }
+            />
+            <ConfirmDialog
+              titulo={`Excluir a aposta ${nome} ${faixaConcursos}?`}
+              descricao="Os jogos, a divisão e os anexos também serão excluídos. Não dá para desfazer."
+              textoConfirmar="Excluir"
+              destrutivo
+              onConfirmar={() => excluir.mutateAsync()}
+            >
+              <Button variant="ghost" className="text-destructive">
+                <Trash2 aria-hidden="true" /> Excluir
+              </Button>
+            </ConfirmDialog>
+          </div>
+        }
+      />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[2fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 content-start gap-4">
           {concursos.length > 1 && (
             <SeletorConcurso
@@ -502,7 +431,7 @@ export function ApostaDetalhePage() {
           {a.participantes.length > 0 && <Divisao aposta={a} concurso={concurso} />}
         </div>
         <div className="grid min-w-0 content-start gap-4">
-          {concurso && (
+          {concurso?.resultado && (
             <PremioCard
               apostaId={a.id}
               concurso={concurso}
@@ -518,7 +447,7 @@ export function ApostaDetalhePage() {
           <Card>
             <CardHeader>
               <CardTitle>
-                <h2>Valores</h2>
+                <h2>Resumo</h2>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -541,43 +470,28 @@ export function ApostaDetalhePage() {
                     <MoneyText centavos={gastoUsuario} />
                   </Linha>
                 )}
-                <Linha rotulo={concursos.length > 1 ? 'Prêmios líquidos' : 'Prêmio líquido'}>
-                  {a.status === 'aguardando' ? (
-                    <span className="text-muted-foreground">Aguardando sorteio</span>
-                  ) : (
-                    <>
-                      <MoneyText centavos={liquidoTotal} />
-                      {premiosPendentes && (
-                        <span className="block text-xs text-alerta">valor a confirmar</span>
-                      )}
-                    </>
-                  )}
-                </Linha>
-              </dl>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Dados</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <dl className="divide-y text-sm">
+                {/* Com um concurso só, o cartão do prêmio já diz tudo. */}
+                {concursos.length > 1 && a.status !== 'aguardando' && (
+                  <Linha rotulo="Prêmios líquidos">
+                    <MoneyText centavos={liquidoTotal} />
+                    {premiosPendentes && (
+                      <span className="block text-sm text-alerta">valor a confirmar</span>
+                    )}
+                  </Linha>
+                )}
                 <Linha rotulo="Data da aposta">{formatarData(a.data_aposta)}</Linha>
                 {a.local_compra && <Linha rotulo="Local">{a.local_compra}</Linha>}
-                <Linha rotulo="Origem">{rotulosOrigem[a.origem]}</Linha>
+                {a.origem !== 'manual' && <Linha rotulo="Origem">{rotulosOrigem[a.origem]}</Linha>}
+                {a.observacao && (
+                  <div className="py-2">
+                    <dt className="text-muted-foreground">Observação</dt>
+                    <dd className="mt-1 wrap-break-word whitespace-pre-wrap">{a.observacao}</dd>
+                  </div>
+                )}
               </dl>
-              {a.observacao && (
-                <div className="mt-3 grid gap-1">
-                  <p className="text-sm text-muted-foreground">Observação</p>
-                  <p className="text-sm wrap-break-word whitespace-pre-wrap">{a.observacao}</p>
-                </div>
-              )}
             </CardContent>
           </Card>
           <AnexosCard apostaId={a.id} />
-          <LinhaDoTempo aposta={a} concursos={concursos} />
         </div>
       </div>
     </>

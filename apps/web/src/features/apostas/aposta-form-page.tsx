@@ -147,26 +147,32 @@ function Formulario({ id, inicial }: { id?: string | undefined; inicial: FormApo
               </div>
             </div>
             <Card>
-              <CardContent className="pt-6">{secoes[etapa]}</CardContent>
+              <CardContent>{secoes[etapa]}</CardContent>
             </Card>
           </>
         )}
 
-        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex gap-2 rounded-xl border bg-background/95 p-2 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="sticky bottom-(--base-fixa) z-10 flex gap-2 rounded-2xl bg-card p-2 shadow-card dark:border lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {!desktop && etapa > 0 && (
             <Button type="button" variant="outline" onClick={() => setEtapa((e) => e - 1)}>
               <ArrowLeft aria-hidden="true" /> Voltar
             </Button>
           )}
-          <span className="flex-1" />
+          <span className="hidden flex-1 lg:block" />
           {/* Keys distintas: se o React reaproveitar o <button> e trocar o type para "submit"
               durante o clique em "Próximo", o navegador envia o formulário na última etapa. */}
           {!desktop && !ultima ? (
-            <Button key="proximo" type="button" onClick={() => void avancar()}>
+            <Button key="proximo" type="button" className="flex-1" onClick={() => void avancar()}>
               Próximo <ArrowRight aria-hidden="true" />
             </Button>
           ) : (
-            <Button key="enviar" type="submit" disabled={salvar.isPending} size="lg">
+            <Button
+              key="enviar"
+              type="submit"
+              disabled={salvar.isPending}
+              size="lg"
+              className="flex-1 lg:flex-none"
+            >
               {salvar.isPending ? (
                 <Loader2 className="animate-spin" aria-hidden="true" />
               ) : (

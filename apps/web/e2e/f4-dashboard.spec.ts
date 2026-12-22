@@ -97,8 +97,8 @@ async function semearApostas(email: string, userId: string) {
 const kpi = (page: Page, titulo: string) =>
   page
     .getByRole('region', { name: 'Indicadores do período' })
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByRole('heading', { name: titulo, exact: true }) })
+    .locator('[data-indicador]')
+    .filter({ has: page.getByText(titulo, { exact: true }) })
 
 test.describe('Aceite F4 (dashboard)', () => {
   test('os totais do período batem com a soma da lista filtrada', async ({ page }, info) => {
@@ -152,7 +152,7 @@ test.describe('Aceite F4 (dashboard)', () => {
     ).toHaveAttribute('href', `/apostas/${premiada}`)
     await expect(page.getByRole('region', { name: 'Mais acertos' })).toContainText('5 de 6')
     await expect(page.getByRole('region', { name: 'Quase lá' })).toContainText('Concurso 3069')
-    const proximos = page.getByRole('region', { name: 'Próximos sorteios com apostas suas' })
+    const proximos = page.getByRole('region', { name: 'Próximos sorteios' })
     await expect(proximos).toContainText('Concurso 3070 · 14/10/2026')
     await expect(proximos).toContainText('Concurso 3521')
     await semRolagemHorizontal(page)
@@ -317,7 +317,7 @@ test.describe('Orçamento (F4.4)', () => {
     )
 
     await apostar(8500, 4001)
-    const sino = page.getByRole('banner').getByRole('link', { name: /^Notificações/ })
+    const sino = page.getByRole('link', { name: /^Notificações/ })
     await expect(sino).toHaveAccessibleName('Notificações, 1 não lida', { timeout: 5000 })
     await apostar(500, 4002)
 
@@ -387,7 +387,6 @@ test.describe('Métricas do admin (F4.5)', () => {
     await expect(linha.getByRole('cell').nth(1)).toHaveText('R$ 1.000,00')
     await expect(linha).toContainText('Mega-Sena')
     await expect(linha).toContainText('Lotofácil')
-    await expect(page.getByRole('region', { name: 'Gasto e recuperado por usuário' })).toBeVisible()
     await semRolagemHorizontal(page)
   })
 })

@@ -58,21 +58,15 @@ export function SecaoValores({ modalidade }: { modalidade: Modalidade | undefine
         </div>
       )}
 
-      <div className="grid gap-2 rounded-xl border bg-muted/50 p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-sm text-muted-foreground">
-            {form.tipo === 'bolao' ? 'Cotas × (cota + tarifa)' : 'Custo calculado'}
+      {calculado !== null && (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
+          {form.tipo === 'bolao' ? 'Cotas × (cota + tarifa)' : 'Custo calculado'}
+          <span className="text-base font-semibold text-foreground tabular-nums">
+            {formatarBRL(calculado)}
           </span>
-          <span className="text-lg font-bold tabular-nums">
-            {calculado !== null ? formatarBRL(calculado) : '—'}
-          </span>
-        </div>
-        {form.tipo === 'teimosinha' && calculado !== null && (
-          <p className="text-xs text-muted-foreground">
-            Já multiplicado por {form.qtdConcursos} concursos.
-          </p>
-        )}
-      </div>
+          {form.tipo === 'teimosinha' && `em ${form.qtdConcursos} concursos`}
+        </p>
+      )}
 
       <Campo
         label="Valor pago"
@@ -92,7 +86,7 @@ export function SecaoValores({ modalidade }: { modalidade: Modalidade | undefine
               Usar o valor calculado
             </Button>
           ) : (
-            'Preenchido com o valor calculado. Edite se pagou outro valor.'
+            'Edite se pagou outro valor.'
           )
         }
       >
@@ -114,7 +108,7 @@ export function SecaoValores({ modalidade }: { modalidade: Modalidade | undefine
           mes={form.dataAposta.slice(0, 7)}
           modalidadeId={modalidade?.id ?? null}
           titulo={`Seu orçamento de ${rotuloMes(form.dataAposta.slice(0, 7)).split(' de ')[0]}`}
-          className="rounded-lg border p-3"
+          className="border-t pt-4"
         />
       )}
 

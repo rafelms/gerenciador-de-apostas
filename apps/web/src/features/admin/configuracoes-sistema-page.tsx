@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useModalidades, type Modalidade } from '@/features/modalidades/use-modalidades'
 import { formatarData, formatarDataHora, hojeIso } from '@/lib/formatadores'
 import { chaves } from '@/lib/query-keys'
+import { classeOpcao } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 import { adicionarPreco, carregarConfiguracoesAdmin, chavesAdmin, salvarConfiguracoes } from './api'
 
@@ -49,18 +50,12 @@ function Opcoes<T extends string>({
             aria-checked={valor === o.valor}
             onClick={() => onChange(o.valor)}
             className={cn(
-              'flex min-h-14 flex-col items-start justify-center rounded-lg border p-3 text-left transition-colors duration-150',
-              valor === o.valor
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'bg-card hover:bg-accent',
+              'flex min-h-14 flex-col items-start justify-center rounded-lg p-3 text-left transition-colors duration-150',
+              classeOpcao(valor === o.valor),
             )}
           >
             <span className="text-sm font-semibold">{o.titulo}</span>
-            <span
-              className={cn('text-xs', valor === o.valor ? 'opacity-90' : 'text-muted-foreground')}
-            >
-              {o.descricao}
-            </span>
+            <span className="text-sm text-muted-foreground">{o.descricao}</span>
           </button>
         ))}
       </div>
@@ -100,7 +95,7 @@ function FormConfiguracoes({ atual }: { atual: Linha }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-5">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-2">
           <Campo label="Alíquota do IR (%)" erro={erro('aliquotaIrBps')}>
             <Input
               inputMode="decimal"
@@ -198,9 +193,9 @@ function Precos({ modalidades }: { modalidades: Modalidade[] }) {
       <CardContent className="grid gap-5">
         <ul className="grid gap-3">
           {modalidades.map((m) => (
-            <li key={m.slug} className="grid gap-1">
+            <li key={m.slug} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
               <ModalidadeChip nome={m.nome} cor={m.cor} />
-              <ul className="grid gap-0.5 pl-4 text-sm">
+              <ul className="grid gap-0.5 text-sm">
                 {m.precos.map((p, i) => (
                   <li
                     key={p.vigenteDesde}
@@ -217,7 +212,7 @@ function Precos({ modalidades }: { modalidades: Modalidade[] }) {
             </li>
           ))}
         </ul>
-        <div className="grid gap-4 border-t pt-4 sm:grid-cols-3">
+        <div className="grid gap-4 border-t pt-4 sm:grid-cols-3 lg:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor="preco-modalidade">Modalidade</Label>
             <SelectNativo

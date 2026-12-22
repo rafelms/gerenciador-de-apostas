@@ -48,7 +48,7 @@ test.describe('Aceite F2', () => {
     await expect(page).toHaveURL(/\/apostas\/[0-9a-f-]{36}$/)
 
     // Conferência gravada logo ao salvar: quina, valor ainda não publicado.
-    await expect(page.getByText('· 6 dezenas · 5 acertos')).toBeVisible()
+    await expect(page.getByText('· 5 acertos')).toBeVisible()
     await expect(page.getByText('Premiada', { exact: true })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Faixas premiadas' })).toContainText('1 × Quina')
     await expect(
@@ -108,7 +108,7 @@ test.describe('Aceite F2', () => {
     await entrarPelaTela(page, membro.email)
     await expect(page).toHaveURL('/')
     // Sino da barra superior, ainda sem notificações.
-    const sino = page.getByRole('banner').getByRole('link', { name: /^Notificações/ })
+    const sino = page.getByRole('link', { name: /^Notificações/ })
     await expect(sino).toHaveAccessibleName('Notificações')
 
     // O admin, em outro navegador, lança o resultado com o rateio da quina.

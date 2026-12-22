@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Repeat, Ticket, Users } from 'lucide-react'
 import { useEffect } from 'react'
 import { useFormContext } from 'react-hook-form'
 
@@ -9,14 +8,15 @@ import { Input } from '@/components/ui/input'
 import type { Modalidade } from '@/features/modalidades/use-modalidades'
 import { formatarData } from '@/lib/formatadores'
 import { chaves } from '@/lib/query-keys'
+import { classeOpcao } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 import { ultimoConcurso } from '../api'
 import type { FormAposta } from './estado'
 
 const tipos = [
-  { valor: 'simples', rotulo: 'Simples', descricao: 'Um ou mais jogos', icone: Ticket },
-  { valor: 'bolao', rotulo: 'Bolão', descricao: 'Cotas de um bolão', icone: Users },
-  { valor: 'teimosinha', rotulo: 'Teimosinha', descricao: 'Vários concursos', icone: Repeat },
+  { valor: 'simples', rotulo: 'Simples', descricao: 'Um ou mais jogos' },
+  { valor: 'bolao', rotulo: 'Bolão', descricao: 'Cotas de um bolão' },
+  { valor: 'teimosinha', rotulo: 'Teimosinha', descricao: 'Vários concursos' },
 ] as const
 
 export function SecaoTipoConcurso({
@@ -59,9 +59,9 @@ export function SecaoTipoConcurso({
   return (
     <div className="grid gap-5">
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Tipo de aposta</legend>
+        <legend className="sr-only">Tipo de aposta</legend>
         <div role="radiogroup" aria-label="Tipo de aposta" className="grid grid-cols-3 gap-2">
-          {tipos.map(({ valor, rotulo, descricao, icone: Icone }) => (
+          {tipos.map(({ valor, rotulo, descricao }) => (
             <button
               key={valor}
               type="button"
@@ -69,19 +69,12 @@ export function SecaoTipoConcurso({
               aria-checked={tipo === valor}
               onClick={() => escolherTipo(valor)}
               className={cn(
-                'flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border p-2 text-center transition-colors duration-150',
-                tipo === valor
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'bg-card hover:bg-accent',
+                'flex min-h-16 flex-col items-center justify-center rounded-lg p-2 text-center transition-colors duration-150',
+                classeOpcao(tipo === valor),
               )}
             >
-              <Icone className="size-5" aria-hidden="true" />
               <span className="text-sm font-semibold">{rotulo}</span>
-              <span
-                className={cn('text-xs', tipo === valor ? 'opacity-90' : 'text-muted-foreground')}
-              >
-                {descricao}
-              </span>
+              <span className="text-sm text-muted-foreground">{descricao}</span>
             </button>
           ))}
         </div>
@@ -149,10 +142,8 @@ export function SecaoTipoConcurso({
                   setValue('qtdConcursos', String(q), { shouldValidate: formState.isSubmitted })
                 }
                 className={cn(
-                  'min-h-11 min-w-11 rounded-full border px-3 text-sm font-semibold tabular-nums transition-colors duration-150',
-                  qtdConcursos === String(q)
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'bg-card hover:bg-accent',
+                  'min-h-11 min-w-11 rounded-full px-3 text-sm font-semibold tabular-nums transition-colors duration-150',
+                  classeOpcao(qtdConcursos === String(q)),
                 )}
               >
                 {q}
