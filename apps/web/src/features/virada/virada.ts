@@ -43,15 +43,36 @@ export function textoContagem(hoje: string): string {
 /** Combinações de 6 dezenas na Mega-Sena (chance de sena com um jogo de 6). */
 export const COMBINACOES_MEGA = combinacao(60, 6)
 
+/** Cada grupo de 6 dezenas do jogo, como um número só (base 61). */
+function* gruposDeSeis(dezenas: number[], inicio = 0, tamanho = 0, codigo = 0): Generator<number> {
+  if (tamanho === 6) {
+    yield codigo
+    return
+  }
+  for (let i = inicio; i <= dezenas.length - (6 - tamanho); i++)
+    yield* gruposDeSeis(dezenas, i + 1, tamanho + 1, codigo * 61 + dezenas[i]!)
+}
+
 /**
- * Chance de sena somando os jogos (um jogo de n dezenas cobre C(n,6) combinações).
+ * Chance de sena com os jogos registrados: combinações de 6 dezenas DIFERENTES que eles cobrem,
+ * sobre as 50.063.860 possíveis. Um jogo de n dezenas cobre C(n,6). Jogos repetidos, ou com 6 ou
+ * mais dezenas em comum, cobrem combinações iguais, que contam uma vez só.
  * `umEm` é arredondado; null quando não há jogo com 6 dezenas ou mais.
  */
-export function chanceDeSena(dezenasPorJogo: number[]): {
-  combinacoes: number
-  umEm: number | null
-} {
-  const combinacoes = dezenasPorJogo.reduce((s, n) => s + (n >= 6 ? combinacao(n, 6) : 0), 0)
+export function chanceDeSena(jogos: number[][]): { combinacoes: number; umEm: number | null } {
+  const validos = jogos
+    .map((j) => [...new Set(j)].sort((a, b) => a - b))
+    .filter((j) => j.length >= 6)
+  const conjuntos = validos.map((j) => new Set(j))
+  const repetidas = new Set<number>()
+  let combinacoes = 0
+  validos.forEach((jogo, i) => {
+    const sobrepoe = conjuntos.some((c, k) => k !== i && jogo.filter((d) => c.has(d)).length >= 6)
+    // Só vale listar as combinações de quem pode repetir alguma.
+    if (sobrepoe) for (const g of gruposDeSeis(jogo)) repetidas.add(g)
+    else combinacoes += combinacao(jogo.length, 6)
+  })
+  combinacoes += repetidas.size
   return { combinacoes, umEm: combinacoes > 0 ? Math.round(COMBINACOES_MEGA / combinacoes) : null }
 }
 

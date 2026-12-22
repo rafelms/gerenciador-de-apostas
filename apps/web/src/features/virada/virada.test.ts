@@ -11,6 +11,8 @@ import {
   viradaNoMenu,
 } from './virada'
 
+const seguidas = (inicio: number, n: number) => Array.from({ length: n }, (_, i) => inicio + i)
+
 describe('contagem até o sorteio', () => {
   it('conta os dias entre datas puras', () => {
     expect(diasAte('2026-11-21', '2026-12-31')).toBe(40)
@@ -34,13 +36,35 @@ describe('contagem até o sorteio', () => {
 describe('chance de sena', () => {
   it('um jogo de 6 dezenas é 1 em 50.063.860', () => {
     expect(COMBINACOES_MEGA).toBe(50_063_860)
-    expect(chanceDeSena([6])).toEqual({ combinacoes: 1, umEm: 50_063_860 })
+    expect(chanceDeSena([seguidas(1, 6)])).toEqual({ combinacoes: 1, umEm: 50_063_860 })
   })
 
-  it('soma as combinações de cada jogo', () => {
+  it('soma as combinações de jogos sem repetição', () => {
     // 7 dezenas = 7 combinações; 8 dezenas = 28.
-    expect(chanceDeSena([7, 8, 6]).combinacoes).toBe(36)
-    expect(chanceDeSena([7]).umEm).toBe(7_151_980)
+    expect(chanceDeSena([seguidas(1, 7), seguidas(11, 8), seguidas(31, 6)]).combinacoes).toBe(36)
+    expect(chanceDeSena([seguidas(1, 7)]).umEm).toBe(7_151_980)
+    expect(chanceDeSena([seguidas(1, 8)]).umEm).toBe(1_787_995)
+  })
+
+  it('não conta duas vezes a combinação que está em mais de um jogo', () => {
+    const oito = seguidas(1, 8)
+    expect(chanceDeSena([oito, [...oito].reverse()]).combinacoes).toBe(28)
+    expect(chanceDeSena([oito, seguidas(1, 6)]).combinacoes).toBe(28)
+    // Em comum: 7 dezenas = 7 combinações repetidas; 6 = 1; 5 = nenhuma.
+    expect(chanceDeSena([oito, seguidas(2, 8)]).combinacoes).toBe(49)
+    expect(chanceDeSena([oito, seguidas(3, 8)]).combinacoes).toBe(55)
+    expect(chanceDeSena([oito, seguidas(4, 8)]).combinacoes).toBe(56)
+  })
+
+  it('bate com a contagem sorteio a sorteio', () => {
+    const jogos = [seguidas(1, 8), seguidas(3, 8), [1, 2, 3, 4, 5, 12], seguidas(6, 7)]
+    let ganha = 0
+    // Todos os sorteios possíveis entre 12 dezenas: quantos dão sena em algum jogo.
+    for (let bits = 0; bits < 2 ** 12; bits++) {
+      const sorteio = seguidas(1, 12).filter((d) => bits & (1 << (d - 1)))
+      if (sorteio.length === 6 && jogos.some((j) => sorteio.every((d) => j.includes(d)))) ganha++
+    }
+    expect(chanceDeSena(jogos).combinacoes).toBe(ganha)
   })
 
   it('sem jogo válido não há chance a mostrar', () => {
