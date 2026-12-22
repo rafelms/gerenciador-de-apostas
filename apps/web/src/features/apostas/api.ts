@@ -104,7 +104,7 @@ export async function carregarAposta(id: string) {
     .select(
       `*, modalidades (slug, nome, cor_hex),
        aposta_jogos (id, ordem, dezenas),
-       participantes (id, nome, peso, eh_usuario, contribuicao_centavos, ordem)`,
+       participantes (id, nome, peso, eh_usuario, contribuicao_centavos, ordem, pago_em)`,
     )
     .eq('id', id)
     .maybeSingle()
@@ -127,6 +127,15 @@ export async function salvarAposta(aposta: ApostaInput, id?: string) {
   })
   if (error) throw new Error(mensagemDoBanco(error.message))
   return data
+}
+
+/** Confirma (ou desfaz) que a pessoa pagou a parte dela. A data gravada é a do servidor. */
+export async function marcarPagamento(participanteId: string, pago: boolean) {
+  const { error } = await supabase.rpc('marcar_pagamento', {
+    p_participante_id: participanteId,
+    p_pago: pago,
+  })
+  if (error) throw new Error('Não foi possível salvar o pagamento. Tente de novo.')
 }
 
 export async function excluirApostas(ids: string[]) {

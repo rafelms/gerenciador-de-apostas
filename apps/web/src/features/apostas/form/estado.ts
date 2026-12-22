@@ -40,7 +40,8 @@ export interface FormAposta {
   modoDivisao: 'pessoas' | 'quantidade'
   /** Quantas pessoas dividem (o usuário incluído), no modo "quantidade". */
   qtdPessoas: string
-  participantes: { nome: string; peso: string; ehUsuario: boolean }[]
+  /** `participanteId` só existe na edição (`id` é reservado pelo useFieldArray). */
+  participantes: { participanteId?: string; nome: string; peso: string; ehUsuario: boolean }[]
   dataAposta: string
   localCompra: string
   observacao: string
@@ -100,6 +101,7 @@ export function apostaParaForm(a: ApostaCompleta): FormAposta {
     modoDivisao: qtdIgual ? 'quantidade' : 'pessoas',
     qtdPessoas: String(qtdIgual ?? Math.max(2, a.participantes.length)),
     participantes: a.participantes.map((p) => ({
+      participanteId: p.id,
       nome: p.nome,
       peso: String(p.peso).replace('.', ','),
       ehUsuario: p.eh_usuario,
@@ -124,6 +126,8 @@ function erroQtdPessoas(f: FormAposta): string | null {
   return `Informe de 2 a ${MAX_PARTICIPANTES} pessoas (você incluído).`
 }
 
+const comId = (id: string | undefined) => (id ? { id } : {})
+
 function participantesDoForm(f: FormAposta, valorPago: number | null) {
   if (!f.dividir) return []
   if (f.modoDivisao === 'quantidade') {
@@ -131,9 +135,22 @@ function participantesDoForm(f: FormAposta, valorPago: number | null) {
     if (n === null) return []
     const nomeUsuario = f.participantes.find((p) => p.ehUsuario)?.nome.trim() || 'Eu'
     // Sem valor pago válido o schema já recusa; o rateio só precisa de um inteiro.
-    return participantesPorQuantidade(valorPago ?? 0, n, nomeUsuario)
+    // Quem já estava na divisão mantém o id, na mesma posição (o usuário é sempre o 1º).
+    const atuais = [
+      f.participantes.find((p) => p.ehUsuario),
+      ...f.participantes.filter((p) => !p.ehUsuario),
+    ]
+    return participantesPorQuantidade(valorPago ?? 0, n, nomeUsuario).map((p, i) => ({
+      ...p,
+      ...comId(atuais[i]?.participanteId),
+    }))
   }
-  return f.participantes.map((p) => ({ nome: p.nome, peso: peso(p.peso), ehUsuario: p.ehUsuario }))
+  return f.participantes.map((p) => ({
+    ...comId(p.participanteId),
+    nome: p.nome,
+    peso: peso(p.peso),
+    ehUsuario: p.ehUsuario,
+  }))
 }
 
 /** Valor que o sistema sugere como "pago" (seção 5.3 e bolão: cotas × (cota + tarifa)). */

@@ -10,6 +10,8 @@ export const tipoApostaSchema = z.enum(['simples', 'bolao', 'teimosinha'])
 const centavos = z.number().int('Valor inválido.')
 
 export const participanteSchema = z.object({
+  /** Só na edição: identifica quem já estava na divisão (mantém o pagamento confirmado). */
+  id: z.uuid().optional(),
   nome: z.string().trim().min(1, 'Informe o nome.').max(60, 'Máximo de 60 caracteres.'),
   peso: z.number().positive('O peso precisa ser maior que zero.').max(9999.99),
   ehUsuario: z.boolean(),
@@ -197,6 +199,7 @@ export function apostaParaRpc(
     observacao: a.observacao,
     jogos: a.jogos.map((j) => [...j].sort((x, y) => x - y)),
     participantes: a.participantes.map((p) => ({
+      ...(p.id ? { id: p.id } : {}),
       nome: p.nome,
       peso: p.peso,
       eh_usuario: p.ehUsuario,

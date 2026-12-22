@@ -1,0 +1,109 @@
+-- Confirmação de pagamento na divisão: data do servidor, só o dono, e sobrevive à edição.
+begin;
+create extension if not exists pgtap with schema extensions;
+
+create schema tests;
+
+create function tests.criar_usuario(p_email text, p_nome text)
+returns uuid language plpgsql as $$
+declare v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
+  values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          p_email, jsonb_build_object('nome', p_nome));
+  return v_id;
+end $$;
+
+create function tests.autenticar(p_id uuid)
+returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', p_id, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+create function tests.aposta(p_participantes jsonb)
+returns jsonb language sql as $$
+  select jsonb_build_object(
+    'modalidade_slug', 'megasena', 'tipo', 'simples', 'concurso_inicial', 3070,
+    'data_aposta', '2026-10-14', 'valor_pago_centavos', 600,
+    'jogos', '[[1,2,3,4,5,6]]'::jsonb, 'participantes', p_participantes)
+$$;
+
+grant usage on schema tests to authenticated;
+grant execute on all functions in schema tests to authenticated;
+
+select tests.criar_usuario('a@teste.local', 'Usuária A') as a_id \gset
+select tests.criar_usuario('b@teste.local', 'Usuário B') as b_id \gset
+
+select plan(18);
+
+select tests.autenticar(:'a_id');
+-- Dois "João": o pagamento é da pessoa (id), não do nome.
+select public.salvar_aposta(tests.aposta('[
+  {"nome":"Eu","eh_usuario":true},{"nome":"João"},{"nome":"João"},{"nome":"Ana"}]')) as aposta \gset
+select id as eu from public.participantes where aposta_id = :'aposta' and ordem = 1 \gset
+select id as joao1 from public.participantes where aposta_id = :'aposta' and ordem = 2 \gset
+select id as joao2 from public.participantes where aposta_id = :'aposta' and ordem = 3 \gset
+select id as ana from public.participantes where aposta_id = :'aposta' and ordem = 4 \gset
+
+select is((select count(pago_em)::int from public.participantes), 0, 'a divisão nasce sem pagamentos');
+
+select is(public.marcar_pagamento(:'joao2', true), now(), 'confirmar grava a data do servidor');
+select is((select array_agg(ordem::int) from public.participantes where pago_em is not null),
+  array[3], 'só a pessoa escolhida fica paga');
+
+update public.participantes set pago_em = '2026-10-15 12:00+00' where id = :'joao2';
+select is(public.marcar_pagamento(:'joao2', true), '2026-10-15 12:00+00'::timestamptz,
+  'confirmar de novo mantém a primeira data');
+
+select throws_ok(format('select public.marcar_pagamento(%L, true)', :'eu'), 'P0002', null,
+  'o próprio usuário não tem pagamento a confirmar');
+select throws_ok(format('update public.participantes set pago_em = now() where id = %L', :'eu'),
+  '23514', null, 'a constraint recusa pagamento na linha do usuário');
+
+-- Edição: Ana renomeada, um João removido, uma pessoa nova com o mesmo nome.
+select public.salvar_aposta(tests.aposta(jsonb_build_array(
+  jsonb_build_object('id', :'eu', 'nome', 'Eu', 'eh_usuario', true),
+  jsonb_build_object('id', :'joao2', 'nome', 'João Silva'),
+  jsonb_build_object('nome', 'João'),
+  jsonb_build_object('id', :'ana', 'nome', 'Ana'))), :'aposta');
+select is((select pago_em from public.participantes where id = :'joao2'),
+  '2026-10-15 12:00+00'::timestamptz, 'editar mantém o pagamento, mesmo com o nome corrigido');
+select is((select count(pago_em)::int from public.participantes), 1,
+  'pessoa nova não herda o pagamento de ninguém');
+select is((select count(*)::int from public.participantes where id = :'joao1'), 0,
+  'quem saiu da divisão é removido');
+select is((select count(*)::int from public.participantes where id in (:'eu', :'ana')), 2,
+  'quem continua mantém o id');
+
+-- Quem estava pago e passa a ser o próprio usuário perde a marca, sem erro.
+select lives_ok(format($$ select public.salvar_aposta(tests.aposta(jsonb_build_array(
+  jsonb_build_object('id', %L, 'nome', 'Eu', 'eh_usuario', true),
+  jsonb_build_object('id', %L, 'nome', 'Ana'))), %L) $$, :'joao2', :'ana', :'aposta'),
+  'pago que vira "eu" não derruba a edição');
+select is((select count(pago_em)::int from public.participantes), 0, 'e a linha do usuário fica sem pagamento');
+
+select isnt(public.marcar_pagamento(:'ana', true), null, 'Ana paga');
+select is(public.marcar_pagamento(:'ana', false), null, 'desfazer apaga a data');
+select public.marcar_pagamento(:'ana', true);
+
+-- Isolamento
+select tests.autenticar(:'b_id');
+select throws_ok(format('select public.marcar_pagamento(%L, false)', :'ana'), 'P0002', null,
+  'B não altera o pagamento na aposta de A');
+select public.salvar_aposta(tests.aposta(jsonb_build_array(
+  jsonb_build_object('nome', 'Eu', 'eh_usuario', true),
+  jsonb_build_object('id', :'ana', 'nome', 'Intrusa')))) as aposta_b \gset
+select is((select count(*)::int from public.participantes where id = :'ana' or pago_em is not null), 0,
+  'id de participante de outra aposta é ignorado');
+
+reset role;
+select isnt((select pago_em from public.participantes where id = :'ana'), null, 'o pagamento de A segue intacto');
+set local role anon;
+select throws_ok(format('select public.marcar_pagamento(%L, true)', :'ana'), '42501', null,
+  'anon não executa a função');
+reset role;
+
+select * from finish();
+rollback;
