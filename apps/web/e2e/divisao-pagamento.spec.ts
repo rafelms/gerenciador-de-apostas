@@ -65,8 +65,12 @@ test('confirma o pagamento de uma pessoa depois de 5 s, e editar a aposta não a
   await expect(confirmar).toBeEnabled({ timeout: 4000 })
   await confirmar.click()
 
+  // Sem data detalhada, vale o dia da aposta.
   await expect(dialogo).toBeHidden()
-  await expect(linha(page, 'João')).toContainText(/Pago em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}/)
+  await expect(linha(page, 'João')).toContainText('Pago em 14/10/2026')
+  await expect(linha(page, 'João')).toContainText(
+    /Confirmado em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}/,
+  )
   await expect(linha(page, 'Ana')).toContainText('Pagamento pendente')
   await semRolagemHorizontal(page)
 
@@ -80,7 +84,8 @@ test('confirma o pagamento de uma pessoa depois de 5 s, e editar a aposta não a
   await page.getByRole('button', { name: 'Salvar alterações' }).click()
   await expect(page.getByText('Bolão do trabalho')).toBeVisible()
   await page.reload()
-  expect(await linha(page, 'João').innerText()).toBe(antes)
+  // A cópia do cache aparece primeiro: espera a releitura.
+  await expect.poll(() => linha(page, 'João').innerText()).toBe(antes)
   await expect(page.getByRole('checkbox', { name: 'João' })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Ana' })).not.toBeChecked()
 })
@@ -96,6 +101,7 @@ test('cancelar não grava; desfazer volta para pendente', async ({ page }) => {
   await caixa.click()
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await expect(caixa).not.toBeChecked()
+  await expect(caixa).toBeFocused()
 
   await admin
     .from('participantes')
@@ -103,9 +109,64 @@ test('cancelar não grava; desfazer volta para pendente', async ({ page }) => {
     .eq('aposta_id', id)
     .eq('nome', 'Ana')
   await page.reload()
-  await expect(linha(page, 'Ana')).toContainText('Pago em 22/12/2026 às 14:05')
+  await expect(linha(page, 'Ana')).toContainText('Pago em 14/10/2026')
+  await expect(linha(page, 'Ana')).toContainText('Confirmado em 22/12/2026 às 14:05')
   await caixa.click()
   await page.getByRole('button', { name: /^Desfazer$/ }).click({ timeout: 8000 })
   await expect(caixa).not.toBeChecked()
   await expect(linha(page, 'Ana')).toContainText('Pagamento pendente')
+})
+
+test('detalhar data grava o dia em que a pessoa pagou', async ({ page }) => {
+  const { email } = await criarUsuario('membro')
+  const id = await apostaDividida(email, ['Ana'])
+  await entrarPelaTela(page, email)
+  await expect(page).toHaveURL('/')
+  await page.goto(`/apostas/${id}`)
+
+  await page.getByRole('checkbox', { name: 'Ana' }).click()
+  const dialogo = page.getByRole('alertdialog')
+  await dialogo.getByLabel('Detalhar data (opcional)').fill('2026-10-20')
+  await dialogo.getByRole('button', { name: /^Confirmar$/ }).click({ timeout: 8000 })
+
+  await expect(dialogo).toBeHidden()
+  await expect(linha(page, 'Ana')).toContainText('Pago em 20/10/2026')
+  await expect(linha(page, 'Ana')).toContainText('Confirmado em')
+  await semRolagemHorizontal(page)
+})
+
+test('recarregar logo depois de confirmar não volta para pendente', async ({ page }) => {
+  const { email } = await criarUsuario('membro')
+  const id = await apostaDividida(email, ['Ana'])
+  await entrarPelaTela(page, email)
+  await expect(page).toHaveURL('/')
+  await page.goto(`/apostas/${id}`)
+
+  await page.getByRole('checkbox', { name: 'Ana' }).click()
+  const dialogo = page.getByRole('alertdialog')
+  await dialogo.getByRole('button', { name: /^Confirmar$/ }).click({ timeout: 8000 })
+  await expect(dialogo).toBeHidden()
+  await page.reload()
+
+  await expect(linha(page, 'Ana')).toContainText('Pago em 14/10/2026')
+})
+
+test('nome comprido sem espaço não alarga a página', async ({ page }) => {
+  const nome = 'W'.repeat(60)
+  const { email } = await criarUsuario('membro')
+  const id = await apostaDividida(email, [nome])
+  await entrarPelaTela(page, email)
+  await expect(page).toHaveURL('/')
+  await page.goto(`/apostas/${id}`)
+
+  await expect(linha(page, nome)).toContainText('Pagamento pendente')
+  await semRolagemHorizontal(page)
+
+  await page.getByRole('checkbox', { name: nome }).click()
+  const dialogo = page.getByRole('alertdialog')
+  await semRolagemHorizontal(page)
+  await dialogo.getByRole('button', { name: /^Confirmar$/ }).click({ timeout: 8000 })
+  await expect(dialogo).toBeHidden()
+  await expect(linha(page, nome)).toContainText('Pago em 14/10/2026')
+  await semRolagemHorizontal(page)
 })

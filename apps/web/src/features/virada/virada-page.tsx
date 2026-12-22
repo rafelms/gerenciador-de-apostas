@@ -47,10 +47,11 @@ function FormNovoItem() {
   const [erro, setErro] = useState<string>()
 
   const criar = useMutation({
-    mutationFn: ({ d, v }: { d: string; v: number | null }) => criarItem(d, v),
-    onSuccess: async () => {
-      setDescricao('')
-      setValor('')
+    mutationFn: ({ d, v }: { d: string; v: number | null; texto: string }) => criarItem(d, v),
+    onSuccess: async (_, { d, texto }) => {
+      // Só limpa o que foi salvo: o próximo item pode já estar sendo digitado.
+      setDescricao((atual) => (atual.trim() === d ? '' : atual))
+      setValor((atual) => (atual === texto ? '' : atual))
       await qc.invalidateQueries({ queryKey: chaves.viradaItens })
     },
     onError: (e) => toast.error(e.message),
@@ -63,7 +64,7 @@ function FormNovoItem() {
     const v = valor.trim() === '' ? null : tentarDeReais(valor)
     if (valor.trim() !== '' && (v === null || v < 0)) return setErro('Valor inválido.')
     setErro(undefined)
-    criar.mutate({ d, v })
+    criar.mutate({ d, v, texto: valor })
   }
 
   return (

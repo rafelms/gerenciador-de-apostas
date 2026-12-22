@@ -29,6 +29,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <PersistQueryClientProvider
       client={queryClient}
+      // A cópia restaurada pode ser anterior à última gravação: aparece na hora e é relida.
+      onSuccess={() => queryClient.invalidateQueries({ refetchType: 'none' })}
       persistOptions={{
         persister,
         maxAge: IDADE_MAXIMA_MS,

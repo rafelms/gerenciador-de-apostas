@@ -1,6 +1,6 @@
 import { formatarBRL } from '@shared/dinheiro.ts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useOnline } from '@/components/aviso-offline'
@@ -15,7 +15,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
-import { formatarDataHora } from '@/lib/formatadores'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { formatarData, formatarDataHora, hojeIso } from '@/lib/formatadores'
 import { chaves } from '@/lib/query-keys'
 import { marcarPagamento } from '../api'
 
@@ -54,76 +56,152 @@ function BotaoComEspera({
   )
 }
 
-/** Nome da pessoa na divisão, com a marca de pagamento confirmado e a data. */
+/** Nome da pessoa na divisão, com a marca de pagamento e as datas. */
 export function PagamentoParticipante({
   apostaId,
+  dataAposta,
   participante,
   valorCentavos,
 }: {
   apostaId: string
-  participante: { id: string; nome: string; pagoEm: string | null }
+  dataAposta: string
+  participante: { id: string; nome: string; pagoEm: string | null; dataPagamento: string | null }
   valorCentavos: number
 }) {
   const id = useId()
   const online = useOnline()
   const queryClient = useQueryClient()
   const [aberto, setAberto] = useState(false)
+  const [erroData, setErroData] = useState<string | null>(null)
+  const campoData = useRef<HTMLInputElement>(null)
+  const caixa = useRef<HTMLButtonElement>(null)
   const { nome } = participante
-  // O cache offline de versões antigas não tem a data (undefined): conta como pendente.
+  // O cache offline de versões antigas não tem as datas (undefined): valem como null.
   const pagoEm = participante.pagoEm ?? null
+  const dataPagamento = participante.dataPagamento ?? null
   const pago = pagoEm !== null
+  // O diálogo usa o que valia ao abrir: uma releitura não troca "Confirmar" por "Desfazer".
+  const [pagoEmAoAbrir, setPagoEmAoAbrir] = useState<string | null>(null)
+  const desfazer = pagoEmAoAbrir !== null
 
   const marcar = useMutation({
-    mutationFn: () => marcarPagamento(participante.id, !pago),
+    mutationFn: (data: string | null) => marcarPagamento(participante.id, !desfazer, data),
     onSuccess: async () => {
       // Espera a releitura: o diálogo fecha já com a marca e a data na tela.
       await queryClient.invalidateQueries({ queryKey: chaves.aposta(apostaId) })
       setAberto(false)
-      toast.success(pago ? 'Confirmação desfeita.' : `Pagamento de ${nome} confirmado.`)
+      toast.success(desfazer ? 'Confirmação desfeita.' : `Pagamento de ${nome} confirmado.`)
     },
     onError: (e) => toast.error(e.message),
   })
+
+  function confirmar() {
+    const campo = campoData.current // só existe no diálogo de confirmar
+    const data = campo?.value || null
+    let erro: string | null = null
+    // Data pela metade deixa value vazio: sem isto, seria gravada como em branco.
+    if (campo?.validity.badInput) erro = 'Data incompleta. Preencha dia, mês e ano, ou apague.'
+    else if (data && (data < dataAposta || data > hojeIso()))
+      erro = `Use uma data entre ${formatarData(dataAposta)} e ${formatarData(hojeIso())}.`
+    if (erro) {
+      setErroData(erro)
+      campo?.focus()
+      return
+    }
+    setErroData(null)
+    marcar.mutate(data)
+  }
+
+  function abrir() {
+    marcar.reset()
+    setPagoEmAoAbrir(pagoEm)
+    setErroData(null)
+    setAberto(true)
+  }
 
   return (
     <>
       <div className="flex min-h-11 items-center gap-2">
         <Checkbox
+          ref={caixa}
           id={id}
           checked={pago}
-          onCheckedChange={() => setAberto(true)}
+          onCheckedChange={abrir}
           disabled={!online}
           aria-describedby={`${id}-estado`}
           className="size-5"
         />
         <div className="min-w-0">
-          <label htmlFor={id} className="block cursor-pointer py-1 font-medium break-words">
+          <label
+            htmlFor={id}
+            className="block cursor-pointer py-1 font-medium [overflow-wrap:anywhere]"
+          >
             {nome}
           </label>
-          <p id={`${id}-estado`} className="text-xs text-muted-foreground">
-            {pago ? `Pago em ${formatarDataHora(pagoEm)}` : 'Pagamento pendente'}
-          </p>
+          <div id={`${id}-estado`} className="text-xs text-muted-foreground">
+            {pago ? (
+              <>
+                <p>Pago em {formatarData(dataPagamento ?? dataAposta)}</p>
+                <p className="text-[0.6875rem]">Confirmado em {formatarDataHora(pagoEm)}</p>
+              </>
+            ) : (
+              <p>Pagamento pendente</p>
+            )}
+          </div>
         </div>
       </div>
 
       <AlertDialog open={aberto} onOpenChange={(v) => !marcar.isPending && setAberto(v)}>
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(e) => {
+            // Sem AlertDialogTrigger, o foco do teclado se perderia ao fechar.
+            e.preventDefault()
+            caixa.current?.focus()
+          }}
+        >
           <AlertDialogHeader>
-            <AlertDialogTitle className="break-words">
-              {pago ? `Desfazer o pagamento de ${nome}?` : `${nome} pagou a parte?`}
+            <AlertDialogTitle className="[overflow-wrap:anywhere]">
+              {desfazer ? `Desfazer o pagamento de ${nome}?` : `${nome} pagou a parte?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {pago
-                ? `A confirmação de ${formatarDataHora(pagoEm)} será apagada e o pagamento volta a ficar pendente.`
-                : `Confirme só se você já recebeu ${formatarBRL(valorCentavos)}. A data de hoje fica registrada.`}{' '}
+              {desfazer
+                ? `A confirmação de ${formatarDataHora(pagoEmAoAbrir)} será apagada e o pagamento volta a ficar pendente.`
+                : `Confirme só se você já recebeu ${formatarBRL(valorCentavos)}. O momento desta confirmação fica registrado, junto com o dia do pagamento.`}{' '}
               O botão libera em {SEGUNDOS_ESPERA} segundos.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {!desfazer && (
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-data`}>Detalhar data (opcional)</Label>
+              <Input
+                ref={campoData}
+                id={`${id}-data`}
+                type="date"
+                className="dark:[color-scheme:dark]" // ícone do calendário visível no escuro
+                min={dataAposta}
+                max={hojeIso()}
+                disabled={marcar.isPending}
+                aria-invalid={erroData !== null}
+                aria-describedby={`${id}-ajuda${erroData ? ` ${id}-erro` : ''}`}
+                onChange={() => setErroData(null)}
+              />
+              <p id={`${id}-ajuda`} className="text-xs text-muted-foreground">
+                Em branco, vale o dia da aposta ({formatarData(dataAposta)}).
+              </p>
+              {erroData && (
+                <p id={`${id}-erro`} role="alert" className="text-xs text-destructive">
+                  {erroData}
+                </p>
+              )}
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={marcar.isPending}>Cancelar</AlertDialogCancel>
             <BotaoComEspera
-              texto={pago ? 'Desfazer' : 'Confirmar'}
-              executando={marcar.isPending}
-              onConfirmar={() => marcar.mutate()}
+              texto={desfazer ? 'Desfazer' : 'Confirmar'}
+              // Após o sucesso, sem 2ª chamada enquanto o diálogo fecha.
+              executando={marcar.isPending || marcar.isSuccess}
+              onConfirmar={confirmar}
             />
           </AlertDialogFooter>
         </AlertDialogContent>

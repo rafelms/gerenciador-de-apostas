@@ -208,7 +208,7 @@ function Jogos({
         <ol className="grid gap-3">
           {aposta.aposta_jogos.map((j) => {
             // A conferência gravada é a oficial; sem ela (ainda pendente), calcula no navegador.
-            const gravada = concurso?.conferencias.get(j.id)
+            const gravada = concurso?.conferencias[j.id]
             const acertos =
               gravada?.acertos ??
               (sorteadas ? regra.conferir(j.dezenas, { dezenas: sorteadas }).acertos : null)
@@ -257,6 +257,7 @@ function Divisao({
     ehUsuario: p.eh_usuario,
     contribuicaoCentavos: p.contribuicao_centavos,
     pagoEm: p.pago_em,
+    dataPagamento: p.data_pagamento,
   }))
   const soma = participantes.reduce((a, p) => a + p.peso, 0)
   const temContribuicoes = participantes.every((p) => p.contribuicaoCentavos !== null)
@@ -278,6 +279,8 @@ function Divisao({
     : []
   const liquidoGravado = (id: string) =>
     premio?.premio_divisoes.find((d) => d.participante_id === id)?.liquido_centavos
+  // Com prêmio não cabe tudo no celular: o gasto vai para baixo do líquido.
+  const ocultaNoCelular = premio && 'hidden sm:table-cell'
 
   return (
     <Card>
@@ -296,24 +299,24 @@ function Divisao({
               <th scope="col" className="py-2 font-medium">
                 Participante
               </th>
-              <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">
+              <th scope="col" className="hidden py-2 pl-3 text-right font-medium sm:table-cell">
                 Peso
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className={cn('py-2 pl-3 text-right font-medium', ocultaNoCelular)}>
                 %
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className={cn('py-2 pl-3 text-right font-medium', ocultaNoCelular)}>
                 Gasto
               </th>
               {premio && (
                 <>
-                  <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">
+                  <th scope="col" className="hidden py-2 pl-3 text-right font-medium sm:table-cell">
                     Bruto
                   </th>
-                  <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">
+                  <th scope="col" className="hidden py-2 pl-3 text-right font-medium sm:table-cell">
                     IR
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">
                     Líquido
                   </th>
                 </>
@@ -325,37 +328,41 @@ function Divisao({
               <tr key={p.id} className="border-b last:border-0">
                 <td className="py-2">
                   {p.ehUsuario ? (
-                    <>
+                    <span className="[overflow-wrap:anywhere]">
                       {p.nome}
                       <span className="text-muted-foreground"> (você)</span>
-                    </>
+                    </span>
                   ) : (
                     <PagamentoParticipante
                       apostaId={aposta.id}
+                      dataAposta={aposta.data_aposta}
                       participante={p}
                       valorCentavos={partes[i] ?? 0}
                     />
                   )}
                 </td>
-                <td className="hidden py-2 text-right tabular-nums sm:table-cell">
+                <td className="hidden py-2 pl-3 text-right tabular-nums sm:table-cell">
                   {p.peso.toLocaleString('pt-BR')}
                 </td>
-                <td className="py-2 text-right tabular-nums">
+                <td className={cn('py-2 pl-3 text-right tabular-nums', ocultaNoCelular)}>
                   {((p.peso / soma) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
                 </td>
-                <td className="py-2 text-right">
+                <td className={cn('py-2 pl-3 text-right', ocultaNoCelular)}>
                   <MoneyText centavos={partes[i] ?? 0} />
                 </td>
                 {premio && (
                   <>
-                    <td className="hidden py-2 text-right sm:table-cell">
+                    <td className="hidden py-2 pl-3 text-right sm:table-cell">
                       <MoneyText centavos={linhasPremio[i]?.bruto ?? 0} />
                     </td>
-                    <td className="hidden py-2 text-right sm:table-cell">
+                    <td className="hidden py-2 pl-3 text-right sm:table-cell">
                       <MoneyText centavos={linhasPremio[i]?.ir ?? 0} />
                     </td>
-                    <td className="py-2 text-right font-semibold">
+                    <td className="py-2 pl-3 text-right font-semibold">
                       <MoneyText centavos={liquidoGravado(p.id) ?? linhasPremio[i]?.liquido ?? 0} />
+                      <span className="block text-xs font-normal text-muted-foreground sm:hidden">
+                        Gasto <MoneyText centavos={partes[i] ?? 0} />
+                      </span>
                     </td>
                   </>
                 )}
@@ -607,8 +614,8 @@ export function ApostaDetalhePage() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <div className="grid content-start gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[2fr_1fr]">
+        <div className="grid min-w-0 content-start gap-4">
           {concursos.length > 1 && (
             <SeletorConcurso
               concursos={concursos}
@@ -635,7 +642,7 @@ export function ApostaDetalhePage() {
           )}
           {a.participantes.length > 0 && <Divisao aposta={a} concurso={concurso} />}
         </div>
-        <div className="grid content-start gap-4">
+        <div className="grid min-w-0 content-start gap-4">
           {concurso && (
             <PremioCard
               apostaId={a.id}
