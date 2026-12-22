@@ -1,0 +1,3 @@
+# App com login: nada aqui é para buscadores.
+User-agent: *
+Disallow: /
