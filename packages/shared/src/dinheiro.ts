@@ -151,7 +151,7 @@ export interface ParticipanteFracao {
 /**
  * Parte do usuário no valor pago (seção 7.3):
  *   - se as contribuições foram informadas: contribuição do usuário ÷ valor pago
- *   - senão: peso do usuário ÷ soma dos pesos
+ *   - senão: o rateio pelos pesos (maior resto), a mesma parte mostrada na tabela da divisão
  * Sem participantes, o usuário pagou tudo.
  */
 export function calcularGastoUsuario(
@@ -161,7 +161,8 @@ export function calcularGastoUsuario(
   exigirInteiro(valorPago, 'valorPago')
   if (participantes.length === 0) return valorPago
 
-  const usuario = participantes.find((p) => p.ehUsuario)
+  const indice = participantes.findIndex((p) => p.ehUsuario)
+  const usuario = participantes[indice]
   if (!usuario) throw new Error('A divisão precisa incluir o próprio usuário')
 
   const temContribuicoes = participantes.every(
@@ -172,8 +173,8 @@ export function calcularGastoUsuario(
     return usuario.contribuicaoCentavos as Centavos
   }
 
-  const pesosInt = participantes.map((p) => Number(pesoInteiro(p.peso)))
-  const pesoUsuario = Number(pesoInteiro(usuario.peso))
-  const soma = pesosInt.reduce((a, b) => a + b, 0)
-  return multiplicarFracao(valorPago, pesoUsuario, soma)
+  return ratearMaiorResto(
+    valorPago,
+    participantes.map((p) => p.peso),
+  )[indice]!
 }

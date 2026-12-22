@@ -494,10 +494,10 @@ create table configuracoes (                 -- singleton (id = 1)
 ```
 fracaoUsuario = contribuicao_usuario / valor_pago     (se contribuicoes informadas)
               = peso_usuario / Σ pesos               (caso contrário)
-gastoUsuario      = valor_pago × fracaoUsuario
+gastoUsuario      = contribuicao_usuario, ou a parte dele no maior resto (9.1) do valor_pago pelos pesos
 recuperadoUsuario = Σ premio_divisoes.liquido do participante eh_usuario
 ```
-Sem participantes: fração = 1.
+Sem participantes: fração = 1. O gasto usa o mesmo rateio da tabela "Divisão" (R$ 10,00 por 3 → R$ 3,34 para o 1º), no app (`calcularGastoUsuario`) e no banco (`vw_apostas_resumo`).
 
 ---
 
@@ -866,6 +866,12 @@ Ferramenta para os jogos de uma aposta ou para um conjunto colado/digitado. Foco
 - Ao sair pelo botão "Sair", o login seguinte começa no Início, e não na última tela de quem usou o aparelho antes.
 - (Opcional) Web Share Target para receber PDF compartilhado do app da CAIXA.
 
+### 11.15 Mega da Virada
+- Tela `/virada`, para um concurso só: 3100, sorteio em 31/12/2026 (constantes em `apps/web/src/features/virada/virada.ts`). Fica no menu "Mais" e na sidebar até 7 dias depois do sorteio; depois disso a rota, o arquivo e a tabela podem ser removidos, ou as constantes atualizadas para o ano seguinte.
+- Mostra o prêmio estimado, a contagem até o sorteio e a chance de sena somando os jogos registrados.
+- **Apostas a fazer:** lista de planejamento (descrição, valor opcional, marcar como feita, remover), na tabela `virada_itens` (RLS por dono; só `descricao`, `valor_previsto_centavos` e `feito` são editáveis). Não entra em gasto nem orçamento.
+- **Registradas no app:** as apostas da Mega-Sena que cobrem o concurso, vindas da lista normal.
+
 ---
 
 ## 12. UI/UX e Design System
@@ -930,8 +936,9 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 | `/simulador-rateio` | Simulação de divisão (9.6) | autenticado |
 | `/orcamento` | Orçamento | autenticado |
 | `/notificacoes` | Notificações | autenticado |
+| `/virada` | Mega da Virada (11.15); no menu até 7 dias depois do sorteio | autenticado |
 | `/configuracoes` | Perfil, segurança, tema | autenticado |
-| `/admin`, `/admin/usuarios`, `/admin/resultados`, `/admin/configuracoes` | Admin | admin + aal2 |
+| `/admin`, `/admin/usuarios`, `/admin/resultados`, `/admin/metricas`, `/admin/aposta-certa`, `/admin/configuracoes` | Admin | admin + aal2 |
 
 ---
 
@@ -986,11 +993,11 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 | F0.10 | CI `ci.yml` completo; README com setup |
 
 **Aceite F0:**
-- [ ] Não é possível criar conta pela API pública (`signUp` retorna erro).
-- [ ] Usuário convidado define a senha e entra; o admin só acessa `/admin` com MFA.
-- [ ] Usuário desativado perde a sessão e não lê nada (teste pgTAP + e2e).
-- [ ] Headers de segurança presentes na produção (verificados em teste automatizado de resposta).
-- [ ] Layout navegável a 360 px e a 1280 px sem rolagem horizontal.
+- [x] Não é possível criar conta pela API pública (`signUp` retorna erro).
+- [x] Usuário convidado define a senha e entra; o admin só acessa `/admin` com MFA.
+- [x] Usuário desativado perde a sessão e não lê nada (teste pgTAP + e2e).
+- [x] Headers de segurança presentes na produção (verificados em teste automatizado de resposta).
+- [x] Layout navegável a 360 px e a 1280 px sem rolagem horizontal.
 
 ### FASE 1 — Núcleo de apostas
 | ID | Tarefa |
@@ -1004,11 +1011,11 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 | F1.7 | Dashboard v1: KPIs de gasto (recuperado = 0 até a fase 2) + lista das últimas apostas |
 
 **Aceite F1:**
-- [ ] Custo de Mega 7 dezenas = R$ 42,00; Lotofácil 16 = R$ 56,00 (com preços do seed).
-- [ ] Bolão do Apêndice A cadastrado manualmente salva os valores exatos (R$ 8,84 + R$ 3,09 = R$ 11,93).
-- [ ] Teimosinha de 3 concursos cria 3 linhas em `aposta_concursos`.
-- [ ] Filtros por modalidade/tipo/status funcionam e persistem na URL (query string).
-- [ ] Testes do pacote shared com cobertura ≥ 90% das linhas.
+- [x] Custo de Mega 7 dezenas = R$ 42,00; Lotofácil 16 = R$ 56,00 (com preços do seed).
+- [x] Bolão do Apêndice A cadastrado manualmente salva os valores exatos (R$ 8,84 + R$ 3,09 = R$ 11,93).
+- [x] Teimosinha de 3 concursos cria 3 linhas em `aposta_concursos`.
+- [x] Filtros por modalidade/tipo/status funcionam e persistem na URL (query string).
+- [x] Testes do pacote shared com cobertura ≥ 90% das linhas.
 
 ### FASE 2 — Resultados, conferência, prêmios, rateio e notificações
 | ID | Tarefa |
@@ -1024,12 +1031,12 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 | F2.9 | Admin: sincronizar agora, log, lançar resultado manual; tela de configurações globais (11.6) |
 
 **Aceite F2:**
-- [ ] Teste: jogo Mega de 7 dezenas com 6 acertos gera 1 sena + 6 quinas.
-- [ ] Teste: prêmio de R$ 2.259,20 → IR 0; prêmio de R$ 2.259,21 → IR de 30% sobre o total (com a configuração padrão).
-- [ ] Teste: R$ 100,00 dividido por pesos 1/1/1 → 33,34 + 33,33 + 33,33 (soma exata).
-- [ ] Rodar `conferir-apostas` duas vezes não duplica prêmios nem notificações.
-- [ ] Com a API indisponível (mock), o job termina sem erro fatal e o admin consegue lançar o resultado manualmente, disparando a conferência.
-- [ ] O membro recebe a notificação em até 5 s com a tela aberta (Realtime).
+- [x] Teste: jogo Mega de 7 dezenas com 6 acertos gera 1 sena + 6 quinas.
+- [x] Teste: prêmio de R$ 2.259,20 → IR 0; prêmio de R$ 2.259,21 → IR de 30% sobre o total (com a configuração padrão).
+- [x] Teste: R$ 100,00 dividido por pesos 1/1/1 → 33,34 + 33,33 + 33,33 (soma exata).
+- [x] Rodar `conferir-apostas` duas vezes não duplica prêmios nem notificações.
+- [x] Com a API indisponível (mock), o job termina sem erro fatal e o admin consegue lançar o resultado manualmente, disparando a conferência.
+- [x] O membro recebe a notificação em até 5 s com a tela aberta (Realtime).
 
 ### FASE 3 — Importação/Exportação (Excel e PDF)
 | ID | Tarefa |
@@ -1083,7 +1090,7 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 ### FASE 6 — Modalidades adicionais
 | ID | Tarefa |
 |---|---|
-| F6.1 | Dupla Sena (2 sorteios), Dia de Sorte (mês da sorte), Timemania (time do coração), Lotomania (0 acertos premia), Super Sete (colunas), +Milionária (trevos) — uma por PR, cada uma com regra, seed, testes e ajuste do volante |
+| F6.1 | **Lotomania: feita (out/2026).** Faltam: Dupla Sena (2 sorteios), Dia de Sorte (mês da sorte), Timemania (time do coração), Super Sete (colunas), +Milionária (trevos) — uma por PR, cada uma com regra, seed, testes e ajuste do volante |
 | F6.2 | Parsers de PDF para outros comprovantes conforme surgirem amostras |
 
 ---
@@ -1129,7 +1136,7 @@ Dados de teste: **sempre fictícios**. Nunca commitar comprovantes reais.
 | P1 | O `valorPremio` do rateio da API é bruto ou líquido? Validar com um prêmio real recebido | `bruto` (configurável) |
 | P2 | Em bolão, o IR é apurado por cota ou pela aposta inteira? | `cota` (configurável) |
 | P3 | Amostras de comprovante de aposta simples e de bolão de Lotofácil/Quina | só o parser do Apêndice A |
-| P4 | A API da CAIXA responde a partir do Deno (TLS/headers)? Testar na F2.3 | Local: responde (TLS ok). **Produção (21/10): HTTP 403** a partir das Edge Functions do Supabase, mesmo com cabeçalhos de navegador: bloqueio por IP de nuvem. A API aceita CORS (`*`). **Solução (22/10):** o cron busca na CAIXA a partir do runner do GitHub Actions e, se falhar, a function usa a API alternativa (10.1). Restam o resultado manual do admin e o informado pelo usuário. **Medido (06–20/11/2026):** o runner do GitHub recebe a CAIXA na grande maioria das execuções (28 de 30); o 403 é esporádico, conforme o IP do runner. Nesses casos vale a API alternativa, e a CAIXA substitui o resultado na execução seguinte (4×/dia) |
+| P4 | A API da CAIXA responde a partir do Deno (TLS/headers)? Testar na F2.3 | Local: responde (TLS ok). **Produção (21/10): HTTP 403** a partir das Edge Functions do Supabase, mesmo com cabeçalhos de navegador: bloqueio por IP de nuvem. A API aceita CORS (`*`). **Solução (22/10):** o cron busca na CAIXA a partir do runner do GitHub Actions e, se falhar, a function usa a API alternativa (10.1). Restam o resultado manual do admin e o informado pelo usuário. **Medido (06–20/11/2026):** o runner do GitHub recebe a CAIXA na grande maioria das execuções (28 de 30); o 403 é esporádico, conforme o IP do runner. Nesses casos vale a API alternativa, e a CAIXA substitui o resultado na execução seguinte (4×/dia). **Reaberta (22/12/2026):** desde a manhã de 28/11 o runner recebe 403 em todas as execuções verificadas; os resultados chegam só pela API alternativa, um serviço de terceiro. Alternativas: runner próprio (self-hosted) fora da nuvem ou outra fonte |
 | P5 | Limites de bolão (mín. de cotas, valor mínimo) de Lotofácil e Quina | colunas nulas, sem validar |
 | P6 | Backup automático mensal | **Implementado (nov/2026):** `backup-banco.yml`, dump mensal cifrado (gpg AES-256) como artefato de 90 dias; exige o secret `BACKUP_PASSPHRASE`. O "Exportar tudo" veio na F3: `/exportar` sem filtros baixa todas as apostas, prêmios e o resumo |
 
@@ -1276,7 +1283,7 @@ Revisado na F5.6 (20–21/11/2026):
 - [x] Funções `security definer` com `search_path = ''` e checagem de papel + `aal2`
 - [x] Service role apenas em functions; nenhuma chave secreta no bundle (`grep` no `dist/` no CI)
 - [x] Bucket privado + políticas por pasta + URL assinada curta
-- [ ] CSP/HSTS/nosniff/frame-ancestors na produção — configurados no `vercel.json`; falta conferir os headers no domínio de produção
+- [x] CSP/HSTS/nosniff/frame-ancestors na produção — conferidos no domínio de produção em 22/12/2026
 - [x] Nome/CPF nunca persistidos; código do recibo só como hash
 - [x] MFA obrigatório para admin
 - [x] Usuário desativado sem acesso e com sessões revogadas (RLS `eh_ativo()` + `ban_duration`)

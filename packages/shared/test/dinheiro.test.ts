@@ -148,6 +148,13 @@ describe('calcularGastoUsuario', () => {
     expect(calcularGastoUsuario(1000, p)).toBe(250)
   })
 
+  it('é a mesma parte do rateio: R$ 10,00 por 3 → R$ 3,34 para quem vem primeiro', () => {
+    const p = [1, 1, 1].map((peso, i) => ({ peso, ehUsuario: i === 0 }))
+    expect(calcularGastoUsuario(1000, p)).toBe(334)
+    const ultimo = p.map((x, i) => ({ ...x, ehUsuario: i === 2 }))
+    expect(calcularGastoUsuario(1000, ultimo)).toBe(333)
+  })
+
   it('pela contribuição, quando informada', () => {
     const p = [
       { peso: 1, ehUsuario: true, contribuicaoCentavos: 700 },
