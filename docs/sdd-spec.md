@@ -419,7 +419,8 @@ create table participantes (
   nome text not null check (char_length(nome) between 1 and 60),
   peso numeric(6,2) not null default 1 check (peso > 0),
   eh_usuario boolean not null default false, -- exatamente 1 por aposta quando houver participantes
-  contribuicao_centavos bigint               -- null = proporcional ao peso
+  contribuicao_centavos bigint,              -- null = proporcional ao peso
+  pago_em timestamptz                        -- null = pagamento pendente; nunca na linha eh_usuario
 );
 
 create table premio_divisoes (               -- snapshot do rateio no momento do cálculo
@@ -730,6 +731,7 @@ calcularIR(base, cfg):
 6. Divisão (opcional), em dois modos (seletor "Como dividir?"):
    - **Informar as pessoas**: participantes com nome e peso; "eu" incluído por padrão.
    - **Só a quantidade**: o usuário informa só quantas pessoas dividem (2 a 30, ele incluído) e vê a parte de cada um. Sem mudança no modelo de dados: grava participantes genéricos `Eu`, `Pessoa 2` … `Pessoa N`, todos com peso 1 e com `contribuicao_centavos` = rateio do valor pago pelo maior resto (9.1; o usuário é o 1º e leva o 1º centavo da sobra). Assim `gasto_usuario` (7.3) é exatamente a parte mostrada no formulário, e analisador, dashboard, exportação e divisão de prêmio (9.6, pesos iguais) funcionam como antes. Na edição, uma divisão nesse formato (`quantidadeDaDivisaoIgual`, em `packages/shared/src/aposta.ts`) reabre no modo "só a quantidade"; trocar para "Informar as pessoas" mostra os participantes genéricos para renomear.
+   - **Pagamento da parte (detalhe da aposta):** na tabela "Divisão", cada pessoa (menos "eu") tem um checkbox no nome. O clique abre uma confirmação cujo botão só libera depois de **5 s**; ao confirmar, `marcar_pagamento(p_participante_id, p_pago)` grava em `participantes.pago_em` a data do servidor, e a tela mostra "Pago em dd/mm/aaaa às hh:mm". Desfazer usa o mesmo diálogo e apaga a data. Editar a aposta mantém o pagamento de quem continua na divisão (o formulário reenvia o `id`; `salvar_aposta` preserva `id` e `pago_em`), mesmo com nome ou valor alterado; pessoa nova começa pendente. É só um controle: não muda gasto, saldo nem prêmio, e não vai para a exportação.
 7. Data da aposta, local, observação, anexo (foto do comprovante).
 
 **Lista de apostas:**

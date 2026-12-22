@@ -48,6 +48,26 @@ describe('divisão "só a quantidade" no formulário', () => {
     expect(participantesDe(f)).toHaveLength(2)
   })
 
+  it('na edição, mantém o id de quem já estava (o usuário é sempre o 1º)', () => {
+    const participantes = [
+      { participanteId: 'id-ana', nome: 'Ana', peso: '1', ehUsuario: false },
+      { participanteId: 'id-eu', nome: 'Eu', peso: '1', ehUsuario: true },
+      { nome: 'Nova', peso: '1', ehUsuario: false },
+    ]
+    expect(participantesDe(form({ modoDivisao: 'pessoas', participantes }))).toEqual([
+      { id: 'id-ana', nome: 'Ana', peso: 1, ehUsuario: false },
+      { id: 'id-eu', nome: 'Eu', peso: 1, ehUsuario: true },
+      { nome: 'Nova', peso: 1, ehUsuario: false },
+    ])
+    expect(
+      participantesDe(form({ modoDivisao: 'quantidade', qtdPessoas: '3', participantes })),
+    ).toMatchObject([
+      { id: 'id-eu', nome: 'Eu' },
+      { id: 'id-ana', nome: 'Pessoa 2' },
+      { nome: 'Pessoa 3' },
+    ])
+  })
+
   it('sem marcar "dividir" não há participantes', () => {
     expect(participantesDe(form({ dividir: false, modoDivisao: 'quantidade' }))).toEqual([])
   })

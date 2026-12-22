@@ -41,6 +41,7 @@ import { cn } from '@/lib/utils'
 import { AnexosCard } from '@/features/anexos/anexos-card'
 import { carregarAposta, excluirApostas, type ApostaCompleta } from './api'
 import { InformarResultado } from './detalhe/informar-resultado'
+import { PagamentoParticipante } from './detalhe/pagamento-participante'
 import { PremioCard } from './detalhe/premio-card'
 import { rotulosOrigem, rotulosTipo } from './filtros'
 import { textoDaAposta } from './texto-copia'
@@ -255,6 +256,7 @@ function Divisao({
     peso: Number(p.peso),
     ehUsuario: p.eh_usuario,
     contribuicaoCentavos: p.contribuicao_centavos,
+    pagoEm: p.pago_em,
   }))
   const soma = participantes.reduce((a, p) => a + p.peso, 0)
   const temContribuicoes = participantes.every((p) => p.contribuicaoCentavos !== null)
@@ -322,8 +324,18 @@ function Divisao({
             {participantes.map((p, i) => (
               <tr key={p.id} className="border-b last:border-0">
                 <td className="py-2">
-                  {p.nome}
-                  {p.ehUsuario && <span className="text-muted-foreground"> (você)</span>}
+                  {p.ehUsuario ? (
+                    <>
+                      {p.nome}
+                      <span className="text-muted-foreground"> (você)</span>
+                    </>
+                  ) : (
+                    <PagamentoParticipante
+                      apostaId={aposta.id}
+                      participante={p}
+                      valorCentavos={partes[i] ?? 0}
+                    />
+                  )}
                 </td>
                 <td className="hidden py-2 text-right tabular-nums sm:table-cell">
                   {p.peso.toLocaleString('pt-BR')}
@@ -351,8 +363,11 @@ function Divisao({
             ))}
           </tbody>
         </table>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Toque no nome para confirmar que a pessoa pagou a parte dela.
+        </p>
         {!premio && (
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             A divisão do prêmio (bruto, IR e líquido) aparece aqui quando a aposta for premiada.
           </p>
         )}
