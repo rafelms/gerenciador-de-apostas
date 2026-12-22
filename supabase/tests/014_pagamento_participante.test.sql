@@ -37,7 +37,7 @@ grant execute on all functions in schema tests to authenticated;
 select tests.criar_usuario('a@teste.local', 'Usuária A') as a_id \gset
 select tests.criar_usuario('b@teste.local', 'Usuário B') as b_id \gset
 
-select plan(31);
+select plan(37);
 
 select tests.autenticar(:'a_id');
 -- Dois "João": o pagamento é da pessoa (id), não do nome.
@@ -155,10 +155,26 @@ select ok((select data_pagamento is null and pago_em is null
 select throws_ok(format('update public.participantes set data_pagamento = %L where id = %L',
   '2026-10-26', :'caio'), '23514', null, 'a constraint recusa data sem pagamento');
 
+-- Várias pessoas de uma vez
+select public.marcar_pagamentos(array[:'bia', :'caio']::uuid[], false);
+select public.marcar_pagamentos(array[:'bia', :'caio', :'bia']::uuid[], true, '2026-10-26');
+select is((select count(*)::int from public.participantes
+  where aposta_id = :'datada' and pago_em is not null and data_pagamento = '2026-10-26'), 2,
+  'lote confirma todas com a mesma data');
+select public.marcar_pagamentos(array[:'bia', :'caio']::uuid[], false);
+select is((select count(pago_em)::int from public.participantes where aposta_id = :'datada'), 0,
+  'lote desfaz todas');
+select throws_ok(format('select public.marcar_pagamentos(array[%L, %L]::uuid[], true)', :'bia', :'eu2'),
+  'P0002', null, 'uma pessoa inválida recusa o lote');
+select is((select count(pago_em)::int from public.participantes where aposta_id = :'datada'), 0,
+  'e nada do lote é gravado');
+
 -- Isolamento
 select tests.autenticar(:'b_id');
 select throws_ok(format('select public.marcar_pagamento(%L, false)', :'ana'), 'P0002', null,
   'B não altera o pagamento na aposta de A');
+select throws_ok(format('select public.marcar_pagamentos(array[%L]::uuid[], false)', :'ana'), 'P0002', null,
+  'B não altera em lote o pagamento na aposta de A');
 select public.salvar_aposta(tests.aposta(jsonb_build_array(
   jsonb_build_object('nome', 'Eu', 'eh_usuario', true),
   jsonb_build_object('id', :'ana', 'nome', 'Intrusa')))) as aposta_b \gset
@@ -170,6 +186,8 @@ select isnt((select pago_em from public.participantes where id = :'ana'), null, 
 set local role anon;
 select throws_ok(format('select public.marcar_pagamento(%L, true)', :'ana'), '42501', null,
   'anon não executa a função');
+select throws_ok(format('select public.marcar_pagamentos(array[%L]::uuid[], true)', :'ana'), '42501', null,
+  'anon não executa a função em lote');
 reset role;
 
 select * from finish();

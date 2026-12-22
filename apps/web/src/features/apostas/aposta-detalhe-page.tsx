@@ -1,5 +1,4 @@
-import { calcularGastoUsuario, ratearMaiorResto } from '@shared/dinheiro.ts'
-import { dividirPremio } from '@shared/premio.ts'
+import { calcularGastoUsuario } from '@shared/dinheiro.ts'
 import { obterRegra } from '@shared/regras/index.ts'
 import type { RegraModalidade } from '@shared/regras/tipos.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -41,7 +40,7 @@ import { cn } from '@/lib/utils'
 import { AnexosCard } from '@/features/anexos/anexos-card'
 import { carregarAposta, excluirApostas, type ApostaCompleta } from './api'
 import { InformarResultado } from './detalhe/informar-resultado'
-import { PagamentoParticipante } from './detalhe/pagamento-participante'
+import { Divisao } from './detalhe/divisao'
 import { PremioCard } from './detalhe/premio-card'
 import { rotulosOrigem, rotulosTipo } from './filtros'
 import { textoDaAposta } from './texto-copia'
@@ -238,146 +237,6 @@ function Jogos({
             )
           })}
         </ol>
-      </CardContent>
-    </Card>
-  )
-}
-
-function Divisao({
-  aposta,
-  concurso,
-}: {
-  aposta: ApostaCompleta
-  concurso: ConcursoDaAposta | undefined
-}) {
-  const participantes = aposta.participantes.map((p) => ({
-    id: p.id,
-    nome: p.nome,
-    peso: Number(p.peso),
-    ehUsuario: p.eh_usuario,
-    contribuicaoCentavos: p.contribuicao_centavos,
-    pagoEm: p.pago_em,
-    dataPagamento: p.data_pagamento,
-  }))
-  const soma = participantes.reduce((a, p) => a + p.peso, 0)
-  const temContribuicoes = participantes.every((p) => p.contribuicaoCentavos !== null)
-  const partes = temContribuicoes
-    ? participantes.map((p) => p.contribuicaoCentavos!)
-    : ratearMaiorResto(
-        aposta.valor_pago_centavos,
-        participantes.map((p) => p.peso),
-      )
-
-  // Prêmio do concurso selecionado, dividido pelos pesos (seção 9.6). O líquido gravado
-  // (premio_divisoes) é o oficial; bruto e IR proporcionais são calculados para exibir.
-  const premio = concurso?.premio ?? null
-  const linhasPremio = premio
-    ? dividirPremio(
-        { bruto: premio.bruto_usuario_centavos, liquido: premio.liquido_usuario_centavos },
-        participantes,
-      )
-    : []
-  const liquidoGravado = (id: string) =>
-    premio?.premio_divisoes.find((d) => d.participante_id === id)?.liquido_centavos
-  // Com prêmio não cabe tudo no celular: o gasto vai para baixo do líquido.
-  const ocultaNoCelular = premio && 'hidden sm:table-cell'
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Divisão{premio ? ` · prêmio do concurso ${concurso!.numero}` : ''}</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <caption className="sr-only">
-            Divisão do valor pago{premio ? ' e do prêmio' : ''} entre os participantes
-          </caption>
-          <thead>
-            <tr className="border-b text-left text-muted-foreground">
-              <th scope="col" className="py-2 font-medium">
-                Participante
-              </th>
-              <th scope="col" className="hidden py-2 pl-3 text-right font-medium sm:table-cell">
-                Peso
-              </th>
-              <th scope="col" className={cn('py-2 pl-3 text-right font-medium', ocultaNoCelular)}>
-                %
-              </th>
-              <th scope="col" className={cn('py-2 pl-3 text-right font-medium', ocultaNoCelular)}>
-                Gasto
-              </th>
-              {premio && (
-                <>
-                  <th scope="col" className="hidden py-2 pl-3 text-right font-medium sm:table-cell">
-                    Bruto
-                  </th>
-                  <th scope="col" className="hidden py-2 pl-3 text-right font-medium sm:table-cell">
-                    IR
-                  </th>
-                  <th scope="col" className="py-2 pl-3 text-right font-medium">
-                    Líquido
-                  </th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {participantes.map((p, i) => (
-              <tr key={p.id} className="border-b last:border-0">
-                <td className="py-2">
-                  {p.ehUsuario ? (
-                    <span className="[overflow-wrap:anywhere]">
-                      {p.nome}
-                      <span className="text-muted-foreground"> (você)</span>
-                    </span>
-                  ) : (
-                    <PagamentoParticipante
-                      apostaId={aposta.id}
-                      dataAposta={aposta.data_aposta}
-                      participante={p}
-                      valorCentavos={partes[i] ?? 0}
-                    />
-                  )}
-                </td>
-                <td className="hidden py-2 pl-3 text-right tabular-nums sm:table-cell">
-                  {p.peso.toLocaleString('pt-BR')}
-                </td>
-                <td className={cn('py-2 pl-3 text-right tabular-nums', ocultaNoCelular)}>
-                  {((p.peso / soma) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
-                </td>
-                <td className={cn('py-2 pl-3 text-right', ocultaNoCelular)}>
-                  <MoneyText centavos={partes[i] ?? 0} />
-                </td>
-                {premio && (
-                  <>
-                    <td className="hidden py-2 pl-3 text-right sm:table-cell">
-                      <MoneyText centavos={linhasPremio[i]?.bruto ?? 0} />
-                    </td>
-                    <td className="hidden py-2 pl-3 text-right sm:table-cell">
-                      <MoneyText centavos={linhasPremio[i]?.ir ?? 0} />
-                    </td>
-                    <td className="py-2 pl-3 text-right font-semibold">
-                      <MoneyText centavos={liquidoGravado(p.id) ?? linhasPremio[i]?.liquido ?? 0} />
-                      <span className="block text-xs font-normal text-muted-foreground sm:hidden">
-                        Gasto <MoneyText centavos={partes[i] ?? 0} />
-                      </span>
-                    </td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Toque no nome para confirmar que a pessoa pagou a parte dela.
-        </p>
-        {!premio && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            A divisão do prêmio (bruto, IR e líquido) aparece aqui quando a aposta for premiada.
-          </p>
-        )}
       </CardContent>
     </Card>
   )

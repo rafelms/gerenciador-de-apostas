@@ -130,16 +130,16 @@ export async function salvarAposta(aposta: ApostaInput, id?: string) {
 }
 
 /**
- * Confirma (ou desfaz) que a pessoa pagou a parte dela. A hora da confirmação é a do servidor;
- * `data` é o dia do pagamento (null = dia da aposta).
+ * Confirma (ou desfaz) que as pessoas pagaram a parte delas, todas ou nenhuma. A hora da
+ * confirmação é a do servidor; `data` é o dia do pagamento (null = dia da aposta).
  */
-export async function marcarPagamento(
-  participanteId: string,
+export async function marcarPagamentos(
+  participanteIds: string[],
   pago: boolean,
   data: string | null = null,
 ) {
-  const { error } = await supabase.rpc('marcar_pagamento', {
-    p_participante_id: participanteId,
+  const { error } = await supabase.rpc('marcar_pagamentos', {
+    p_participante_ids: participanteIds,
     p_pago: pago,
     ...(data ? { p_data: data } : {}),
   })

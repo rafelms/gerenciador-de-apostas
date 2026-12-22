@@ -552,6 +552,9 @@ isOneToOne: false
 "marcar_pagamento":
 { Args: { "p_data"?: string,"p_pago": boolean,"p_participante_id": string }; Returns: string
                            },
+"marcar_pagamentos":
+{ Args: { "p_data"?: string,"p_pago": boolean,"p_participante_ids": (string)[] }; Returns: undefined
+                           },
 "salvar_aposta":
 { Args: { "p_aposta": Json,"p_id"?: string }; Returns: string
                            }
