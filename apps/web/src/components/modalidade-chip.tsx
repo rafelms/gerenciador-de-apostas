@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 
+import { classeOpcao } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 
 interface ModalidadeChipProps extends Omit<ComponentProps<'button'>, 'children'> {
@@ -23,7 +24,7 @@ export function ModalidadeChip({
   const conteudo = (
     <>
       <span
-        className="size-2.5 shrink-0 rounded-full"
+        className="size-2.5 shrink-0 rounded-full dark:ring-1 dark:ring-white/45"
         style={{ backgroundColor: cor }}
         aria-hidden="true"
       />
@@ -44,11 +45,10 @@ export function ModalidadeChip({
       type="button"
       aria-pressed={selecionado}
       className={cn(
-        'inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-medium transition-colors duration-150',
-        selecionado ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-accent',
+        'inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium disabled:opacity-50',
+        classeOpcao(selecionado),
         className,
       )}
-      style={{ borderColor: selecionado ? cor : undefined }}
       {...props}
     >
       {conteudo}

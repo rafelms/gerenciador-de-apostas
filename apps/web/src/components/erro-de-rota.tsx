@@ -46,9 +46,7 @@ export function ErroDeRota() {
         role="alert"
         className="flex max-w-sm flex-col items-center gap-3 rounded-xl border bg-card px-6 py-10 text-center"
       >
-        <span className="flex size-12 items-center justify-center rounded-full bg-muted">
-          <TriangleAlert className="size-6 text-muted-foreground" aria-hidden="true" />
-        </span>
+        <TriangleAlert className="size-6 text-muted-foreground" aria-hidden="true" />
         <h1 className="text-lg font-semibold">{titulo}</h1>
         <p className="text-sm text-muted-foreground">{descricao}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">

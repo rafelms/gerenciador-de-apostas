@@ -33,7 +33,7 @@ export function Campo({ label, erro, ajuda, className, children }: CampoProps) {
     : children
 
   return (
-    <div className={cn('grid gap-1.5', className)}>
+    <div className={cn('grid content-start gap-1.5', className)}>
       <Label htmlFor={id}>{label}</Label>
       {controle}
       {ajuda && (

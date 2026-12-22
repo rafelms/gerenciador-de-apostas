@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/sheet'
 import { useAuth } from '@/features/auth/auth-provider'
 import { cn } from '@/lib/utils'
-import { navMais, navPrincipal } from './navegacao'
+import { gruposVisiveis, navPrincipal } from './navegacao'
 
 const classeItem =
   'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition-colors duration-150'
@@ -22,15 +22,15 @@ export function BarraInferior() {
   const { ehAdmin } = useAuth()
   const [maisAberto, setMaisAberto] = useState(false)
   const { pathname } = useLocation()
-  const mais = navMais.filter((i) => !i.admin || ehAdmin)
-  const maisAtivo = mais.some((i) => pathname.startsWith(i.rota))
+  const grupos = gruposVisiveis(ehAdmin)
+  const maisAtivo = grupos.some((g) => g.itens.some((i) => pathname.startsWith(i.rota)))
 
   return (
     <nav
       aria-label="Navegação principal"
       className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 lg:hidden"
     >
-      <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-full bg-tinta p-1.5 text-tinta-foreground shadow-lg">
+      <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-full bg-tinta p-1.5 text-tinta-foreground shadow-lg dark:border">
         {navPrincipal.map((item) => {
           const Icone = item.icone
           const ehNova = item.rota === '/apostas/nova'
@@ -81,36 +81,41 @@ export function BarraInferior() {
             </SheetTrigger>
             <SheetContent
               side="bottom"
-              className="rounded-t-3xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              className="max-h-[85dvh] overflow-y-auto rounded-t-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
             >
               <SheetHeader>
                 <SheetTitle>Mais opções</SheetTitle>
                 <SheetDescription className="sr-only">Outras áreas do LotoGestor</SheetDescription>
               </SheetHeader>
-              <ul className="grid grid-cols-3 gap-2 px-4">
-                {mais.map((item) => {
-                  const Icone = item.icone
-                  return (
-                    <li key={item.rota}>
-                      <NavLink
-                        to={item.rota}
-                        onClick={() => setMaisAberto(false)}
-                        className={({ isActive }) =>
-                          cn(
-                            'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl p-2 text-center text-xs font-medium transition-colors duration-150',
-                            isActive
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted hover:bg-accent',
-                          )
-                        }
-                      >
-                        <Icone className="size-6" aria-hidden="true" />
-                        {item.rotulo}
-                      </NavLink>
-                    </li>
-                  )
-                })}
-              </ul>
+              <div className="grid gap-4 px-4">
+                {grupos.map((grupo) => (
+                  <div key={grupo.titulo}>
+                    <h3 className="px-3 font-sans text-xs text-muted-foreground">{grupo.titulo}</h3>
+                    <ul>
+                      {grupo.itens.map((item) => {
+                        const Icone = item.icone
+                        return (
+                          <li key={item.rota}>
+                            <NavLink
+                              to={item.rota}
+                              onClick={() => setMaisAberto(false)}
+                              className={({ isActive }) =>
+                                cn(
+                                  'flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium transition-colors duration-150 hover:bg-accent',
+                                  isActive && 'bg-accent',
+                                )
+                              }
+                            >
+                              <Icone className="size-5 text-muted-foreground" aria-hidden="true" />
+                              {item.rotulo}
+                            </NavLink>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             </SheetContent>
           </Sheet>
         </li>

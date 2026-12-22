@@ -1,6 +1,6 @@
 import { MAX_PARTICIPANTES, participantesPorQuantidade } from '@shared/aposta.ts'
 import { formatarBRL } from '@shared/dinheiro.ts'
-import { Hash, Minus, Plus, UsersRound } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui'
 import { useId } from 'react'
 import { useFormContext } from 'react-hook-form'
@@ -16,13 +16,11 @@ const modos = [
     valor: 'pessoas',
     rotulo: 'Informar as pessoas',
     descricao: 'Nome e peso de cada um',
-    icone: UsersRound,
   },
   {
     valor: 'quantidade',
     rotulo: 'Só a quantidade',
     descricao: 'Partes iguais, sem nomes',
-    icone: Hash,
   },
 ] as const
 
@@ -46,20 +44,19 @@ export function SeletorModoDivisao({
         onValueChange={(v) => onChange(v as FormAposta['modoDivisao'])}
         className="grid grid-cols-2 gap-2"
       >
-        {modos.map(({ valor: v, rotulo, descricao, icone: Icone }) => (
+        {modos.map(({ valor: v, rotulo, descricao }) => (
           <RadioGroupPrimitive.Item
             key={v}
             value={v}
             className={cn(
               'flex min-h-16 items-center gap-2 rounded-lg border bg-card p-3 text-left transition-colors duration-150 outline-none',
               'hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
-              'data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
+              'data-[state=checked]:border-primary data-[state=checked]:bg-accent data-[state=checked]:inset-ring-1 data-[state=checked]:inset-ring-primary',
             )}
           >
-            <Icone className="size-5 shrink-0" aria-hidden="true" />
             <span className="grid min-w-0">
               <span className="text-sm font-semibold">{rotulo}</span>
-              <span className="text-xs opacity-80">{descricao}</span>
+              <span className="text-sm text-muted-foreground">{descricao}</span>
             </span>
           </RadioGroupPrimitive.Item>
         ))}

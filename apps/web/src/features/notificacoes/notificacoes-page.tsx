@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { chaves } from '@/lib/query-keys'
+import { classeOpcao } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 import type { Enums } from '@/types/database'
 import { marcarComoLidas, type Notificacao } from './api'
@@ -73,13 +74,15 @@ export function NotificacoesPage() {
             : 'Tudo em dia.'
         }
         acoes={
-          <Button
-            variant="outline"
-            disabled={consulta.naoLidas === 0 || marcar.isPending}
-            onClick={() => marcar.mutate(undefined)}
-          >
-            <CheckCheck aria-hidden="true" /> Marcar todas como lidas
-          </Button>
+          consulta.naoLidas > 0 && (
+            <Button
+              variant="outline"
+              disabled={marcar.isPending}
+              onClick={() => marcar.mutate(undefined)}
+            >
+              <CheckCheck aria-hidden="true" /> Marcar todas como lidas
+            </Button>
+          )
         }
       />
 
@@ -96,10 +99,8 @@ export function NotificacoesPage() {
               aria-checked={somenteNaoLidas === valor}
               onClick={() => setSomenteNaoLidas(valor as boolean)}
               className={cn(
-                'min-h-11 rounded-full border px-4 text-sm font-medium transition-colors duration-150',
-                somenteNaoLidas === valor
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'bg-card hover:bg-accent',
+                'min-h-11 rounded-full px-4 text-sm font-medium transition-colors duration-150',
+                classeOpcao(somenteNaoLidas === valor),
               )}
             >
               {rotulo as string}
@@ -164,7 +165,7 @@ export function NotificacoesPage() {
         />
       )}
       {lista.length > 0 && (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y overflow-hidden rounded-2xl bg-card shadow-card dark:border">
           {lista.map((n) => {
             const { icone: Icone, rotulo } = tipos[n.tipo]
             return (
@@ -174,16 +175,13 @@ export function NotificacoesPage() {
                   onClick={() => abrir(n)}
                   className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-accent"
                 >
-                  <span
+                  <Icone
                     className={cn(
-                      'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full',
-                      n.tipo === 'premio'
-                        ? 'bg-destaque text-marinho-900'
-                        : 'bg-muted text-muted-foreground',
+                      'mt-0.5 size-5 shrink-0',
+                      n.tipo === 'premio' ? 'text-destaque-texto' : 'text-muted-foreground',
                     )}
-                  >
-                    <Icone className="size-4" aria-hidden="true" />
-                  </span>
+                    aria-hidden="true"
+                  />
                   <span className="min-w-0 flex-1">
                     <span className={cn('block', !n.lida_em && 'font-semibold')}>{n.titulo}</span>
                     {n.corpo && (

@@ -26,7 +26,7 @@ export function SecaoModalidade({ bloqueada }: { bloqueada: boolean }) {
 
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm font-medium">Modalidade</legend>
+      <legend className="sr-only">Modalidade</legend>
       <div className="flex flex-wrap gap-2">
         {modalidades?.map((m) => (
           <ModalidadeChip

@@ -273,18 +273,16 @@ export function ImportarPdf() {
         onDragLeave={() => setArrastando(false)}
         onDrop={soltar}
         className={cn(
-          'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 text-center transition-colors focus-within:ring-2 focus-within:ring-ring',
+          'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-input bg-card px-6 text-center transition-colors focus-within:ring-2 focus-within:ring-ring',
           itens.length > 0 ? 'py-6' : 'py-12',
           arrastando ? 'border-primary bg-accent' : 'hover:bg-accent/50',
         )}
       >
-        <span className="flex size-12 items-center justify-center rounded-full bg-muted">
-          {ler.isPending ? (
-            <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-          ) : (
-            <FileText className="size-6 text-muted-foreground" aria-hidden="true" />
-          )}
-        </span>
+        {ler.isPending ? (
+          <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+        ) : (
+          <FileText className="size-6 text-muted-foreground" aria-hidden="true" />
+        )}
         <span className="text-lg font-semibold">
           {ler.isPending
             ? 'Lendo os comprovantes…'

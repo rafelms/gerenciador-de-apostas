@@ -1,6 +1,6 @@
 import { AVISO_ANALISADOR, parseJogos } from '@shared/analisador.ts'
 import { useQuery } from '@tanstack/react-query'
-import { Info, Microscope } from 'lucide-react'
+import { Microscope } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -53,12 +53,7 @@ export function AnalisadorPage() {
           </>
         )}
       </Tabs>
-      {/* Rodapé fixo (seção 11.10): acima da barra inferior no mobile. */}
-      <p
-        role="note"
-        className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 mx-auto mt-6 flex w-fit max-w-full items-start gap-2 rounded-2xl bg-tinta px-4 py-2.5 text-xs text-tinta-foreground shadow-lg lg:bottom-4"
-      >
-        <Info className="mt-px size-4 shrink-0" aria-hidden="true" />
+      <p role="note" className="mt-6 text-sm text-muted-foreground">
         {AVISO_ANALISADOR}
       </p>
     </>

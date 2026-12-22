@@ -36,7 +36,7 @@ export function ConferirNaHora({
   return (
     <section aria-labelledby="titulo-conferir" className="grid gap-4">
       <div>
-        <h2 id="titulo-conferir" className="text-xl font-medium">
+        <h2 id="titulo-conferir" className="text-lg font-medium">
           Conferir na hora
         </h2>
         <p className="text-sm text-muted-foreground">

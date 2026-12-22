@@ -18,7 +18,7 @@ export function FaltaReceber({
   return (
     <section aria-labelledby="titulo-receber" className="grid gap-4">
       <div>
-        <h2 id="titulo-receber" className="text-xl font-medium">
+        <h2 id="titulo-receber" className="text-lg font-medium">
           Falta receber
         </h2>
         <p className="text-sm text-muted-foreground tabular-nums">

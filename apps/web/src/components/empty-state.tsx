@@ -16,14 +16,12 @@ export function EmptyState({ icone: Icone, titulo, descricao, acao, className }:
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center',
+        'flex flex-col items-center justify-center gap-2 rounded-2xl bg-card px-6 py-12 text-center',
         className,
       )}
     >
-      <span className="flex size-12 items-center justify-center rounded-full bg-muted">
-        <Icone className="size-6 text-muted-foreground" aria-hidden="true" />
-      </span>
-      <h2 className="text-xl font-medium">{titulo}</h2>
+      <Icone className="size-6 text-muted-foreground" aria-hidden="true" />
+      <h2 className="text-lg font-medium">{titulo}</h2>
       {descricao && <p className="max-w-sm text-sm text-muted-foreground">{descricao}</p>}
       {acao && <div className="mt-2">{acao}</div>}
     </div>

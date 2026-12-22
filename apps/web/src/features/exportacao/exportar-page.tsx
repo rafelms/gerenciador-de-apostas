@@ -96,15 +96,7 @@ export function ExportarPage() {
               </Button>
             </div>
           </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Formato</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 text-sm">
+          <CardContent className="grid gap-4 border-t pt-5 text-sm">
             <div className="grid gap-2">
               <Button
                 onClick={() => exportar.mutate('xlsx')}

@@ -68,7 +68,7 @@ describe('confirmação de pagamento na divisão', () => {
 
   it('marcar só seleciona; uma confirmação grava todas as marcadas depois de 5 s', async () => {
     montar({ Ana: null, Bia: null, Caio: null })
-    expect(botao(/^Confirmar pagamento$/)).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Confirmar pagamento' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByText('Ana'))
     fireEvent.click(caixa('Caio'))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

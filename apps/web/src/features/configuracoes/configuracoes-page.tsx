@@ -12,12 +12,13 @@ import { Campo } from '@/components/campo'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { InputSenha } from '@/components/input-senha'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/auth-provider'
 import { textosAuth } from '@/features/auth/textos'
 import { useTrabalhoNaoSalvo } from '@/lib/atualizacao'
 import { supabase } from '@/lib/supabase'
+import { classeOpcao } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 import { SecaoMfa } from './secao-mfa'
 
@@ -121,10 +122,8 @@ export function ConfiguracoesPage() {
                   aria-checked={tema === valor}
                   onClick={() => void escolherTema(valor)}
                   className={cn(
-                    'flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border text-sm font-medium transition-colors duration-150',
-                    tema === valor
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'hover:bg-accent',
+                    'flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg text-sm font-medium transition-colors duration-150',
+                    classeOpcao(tema === valor),
                   )}
                 >
                   <Icone className="size-5" aria-hidden="true" />
@@ -140,13 +139,12 @@ export function ConfiguracoesPage() {
             <CardTitle>
               <h2>Segurança</h2>
             </CardTitle>
-            <CardDescription>Senha, verificação em duas etapas e sessões.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
             {pedidoMfaAdmin && (
               <div
                 role="alert"
-                className="flex gap-3 rounded-lg border border-alerta/40 bg-alerta/10 p-3 text-sm"
+                className="flex gap-3 rounded-lg border-alerta/40 bg-alerta/10 p-3 text-sm"
               >
                 <ShieldAlert className="size-5 shrink-0 text-alerta" aria-hidden="true" />A área de
                 administração exige a verificação em duas etapas. Ative abaixo para continuar.

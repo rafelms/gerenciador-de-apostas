@@ -3,15 +3,7 @@ import { formatarBRL, tentarDeReais } from '@shared/dinheiro.ts'
 import { calcularPremio, type ConfigPremio } from '@shared/premio.ts'
 import type { RegraModalidade } from '@shared/regras/tipos.ts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  BadgeCheck,
-  CalendarClock,
-  CircleAlert,
-  HandCoins,
-  Loader2,
-  PencilLine,
-  Undo2,
-} from 'lucide-react'
+import { BadgeCheck, CircleAlert, HandCoins, Loader2, PencilLine, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -88,7 +80,7 @@ function FaixasPremiadas({
   const linhas = regra.faixas.filter((f) => (totais.get(f.acertos) ?? 0) > 0)
   if (linhas.length === 0) return null
   return (
-    <ul className="grid gap-1 rounded-lg bg-muted/60 p-3 text-sm" aria-label="Faixas premiadas">
+    <ul className="grid gap-1 text-sm" aria-label="Faixas premiadas">
       {linhas.map((f) => {
         const valor = concurso.resultado?.rateio.find((r) => r.acertos === f.acertos)?.valorCentavos
         return (
@@ -236,24 +228,6 @@ export function PremioCard(props: PremioCardProps) {
     },
     onError: (e) => toast.error(e.message),
   })
-
-  if (!concurso.resultado) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Prêmio</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CalendarClock className="size-4" aria-hidden="true" /> Aguardando o sorteio do concurso{' '}
-            {concurso.numero}.
-          </p>
-        </CardContent>
-      </Card>
-    )
-  }
 
   const pendente = !!premio && premio.faixas_sem_valor.length > 0 && !premio.valor_informado_manual
   const vencido = premio?.status === 'expirado'

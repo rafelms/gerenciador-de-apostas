@@ -2,7 +2,6 @@ import { BarChart3, ChevronRight, Crosshair, Settings, Trophy, Users } from 'luc
 import { Link } from 'react-router'
 
 import { CabecalhoPagina } from '@/components/cabecalho-pagina'
-import { Card } from '@/components/ui/card'
 
 const areas = [
   {
@@ -44,21 +43,20 @@ export function AdminPage() {
         titulo="Administração"
         descricao="Você vê apenas dados cadastrais e métricas agregadas de outros usuários."
       />
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="max-w-2xl divide-y overflow-hidden rounded-2xl bg-card shadow-card dark:border">
         {areas.map(({ rota, titulo, descricao, icone: Icone }) => (
           <li key={titulo}>
-            <Card className="p-0 transition-colors duration-150 hover:bg-accent">
-              <Link to={rota} className="flex min-h-20 items-center gap-4 p-4">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted">
-                  <Icone className="size-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{titulo}</span>
-                  <span className="block text-sm text-muted-foreground">{descricao}</span>
-                </span>
-                <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
-              </Link>
-            </Card>
+            <Link
+              to={rota}
+              className="flex min-h-18 items-center gap-4 px-5 py-3 transition-colors duration-150 hover:bg-accent/50 focus-visible:-outline-offset-2"
+            >
+              <Icone className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{titulo}</span>
+                <span className="block text-sm text-muted-foreground">{descricao}</span>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
           </li>
         ))}
       </ul>

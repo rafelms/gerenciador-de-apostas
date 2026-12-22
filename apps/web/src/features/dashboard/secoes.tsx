@@ -1,6 +1,6 @@
 // Blocos do dashboard que não são gráficos: tabelas de ROI, destaques e próximos sorteios.
 
-import { CalendarClock, ChevronRight, Sparkles, Target, Trophy } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Suspense, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -82,7 +82,7 @@ export function TabelaRoi({
       role="region"
       aria-label={`${rotulo}, role para os lados`}
     >
-      <table className="w-full min-w-[30rem] text-sm" aria-label={rotulo}>
+      <table className="w-full min-w-[30rem] table-fixed text-sm" aria-label={rotulo}>
         <thead>
           <tr className="border-b text-left text-muted-foreground">
             <th scope="col" className="py-2 pr-3 font-medium">
@@ -163,113 +163,79 @@ function ItemAposta({
   )
 }
 
-function Bloco({
-  id,
-  titulo,
-  icone: Icone,
-  vazio,
-  children,
-}: {
-  id: string
-  titulo: string
-  icone: typeof Trophy
-  vazio: string
-  children: ReactNode[]
-}) {
+function Bloco({ id, titulo, children }: { id: string; titulo: string; children: ReactNode[] }) {
   return (
     <Card className="min-w-0 gap-2 p-5" role="region" aria-labelledby={id}>
-      <h2 id={id} className="flex items-center gap-2 text-lg font-medium">
-        <Icone className="size-4 text-muted-foreground" aria-hidden="true" />
+      <h2 id={id} className="text-lg font-medium">
         {titulo}
       </h2>
-      {children.length > 0 ? (
-        <ul className="-mx-2 grid">{children}</ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">{vazio}</p>
-      )}
+      <ul className="-mx-2 grid">{children}</ul>
     </Card>
   )
 }
 
-export function ValeramAPena({ dados }: { dados: DadosDashboard }) {
+/** Melhores saldos, mais acertos e quase lá: cada bloco só aparece quando tem o que mostrar. */
+export function Destaques({ dados }: { dados: DadosDashboard }) {
+  const detalhe = (a: { concurso_inicial: number; concurso_final: number; data_aposta: string }) =>
+    `${concursos(a.concurso_inicial, a.concurso_final)} · ${formatarData(a.data_aposta)}`
+  const acertos = (n: number, max: number) => (
+    <span className="tabular-nums">
+      {n} de {max}
+    </span>
+  )
+  if (!dados.top_saldo.length && !dados.top_acertos.length && !dados.quase_la.length) return null
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Bloco
-        id="titulo-top-saldo"
-        titulo="Melhores saldos"
-        icone={Trophy}
-        vazio="Nenhuma aposta premiada no período."
-      >
-        {dados.top_saldo.map((a) => (
-          <ItemAposta
-            key={a.id}
-            id={a.id}
-            nome={a.modalidade_nome}
-            cor={a.modalidade_cor}
-            detalhe={`${concursos(a.concurso_inicial, a.concurso_final)} · ${formatarData(a.data_aposta)}`}
-            valor={<MoneyText centavos={a.saldo} comSinal />}
-          />
-        ))}
-      </Bloco>
-      <Bloco
-        id="titulo-top-acertos"
-        titulo="Mais acertos"
-        icone={Target}
-        vazio="Nenhuma aposta conferida no período."
-      >
-        {dados.top_acertos.map((a) => (
-          <ItemAposta
-            key={a.id}
-            id={a.id}
-            nome={a.modalidade_nome}
-            cor={a.modalidade_cor}
-            detalhe={`${concursos(a.concurso_inicial, a.concurso_final)} · ${formatarData(a.data_aposta)}`}
-            valor={
-              <span className="tabular-nums">
-                {a.melhor_acerto} de {a.max_acertos}
-              </span>
-            }
-          />
-        ))}
-      </Bloco>
+      {dados.top_saldo.length > 0 && (
+        <Bloco id="titulo-top-saldo" titulo="Melhores saldos">
+          {dados.top_saldo.map((a) => (
+            <ItemAposta
+              key={a.id}
+              id={a.id}
+              nome={a.modalidade_nome}
+              cor={a.modalidade_cor}
+              detalhe={detalhe(a)}
+              valor={<MoneyText centavos={a.saldo} comSinal />}
+            />
+          ))}
+        </Bloco>
+      )}
+      {dados.top_acertos.length > 0 && (
+        <Bloco id="titulo-top-acertos" titulo="Mais acertos">
+          {dados.top_acertos.map((a) => (
+            <ItemAposta
+              key={a.id}
+              id={a.id}
+              nome={a.modalidade_nome}
+              cor={a.modalidade_cor}
+              detalhe={detalhe(a)}
+              valor={acertos(a.melhor_acerto, a.max_acertos)}
+            />
+          ))}
+        </Bloco>
+      )}
+      {dados.quase_la.length > 0 && (
+        <Bloco id="titulo-quase-la" titulo="Quase lá">
+          {dados.quase_la.map((q) => (
+            <ItemAposta
+              key={`${q.aposta_id}-${q.numero}`}
+              id={q.aposta_id}
+              nome={q.modalidade_nome}
+              cor={q.modalidade_cor}
+              detalhe={`Concurso ${q.numero} · ${formatarData(q.data_sorteio)}`}
+              valor={acertos(q.acertos, q.max_acertos)}
+            />
+          ))}
+        </Bloco>
+      )}
     </div>
   )
 }
 
-export function QuaseLa({ dados }: { dados: DadosDashboard }) {
-  return (
-    <Bloco
-      id="titulo-quase-la"
-      titulo="Quase lá"
-      icone={Sparkles}
-      vazio="Nenhum jogo ficou a 1 acerto do prêmio máximo no período."
-    >
-      {dados.quase_la.map((q) => (
-        <ItemAposta
-          key={`${q.aposta_id}-${q.numero}`}
-          id={q.aposta_id}
-          nome={q.modalidade_nome}
-          cor={q.modalidade_cor}
-          detalhe={`Concurso ${q.numero} · ${formatarData(q.data_sorteio)}`}
-          valor={
-            <span className="tabular-nums">
-              {q.acertos} de {q.max_acertos}
-            </span>
-          }
-        />
-      ))}
-    </Bloco>
-  )
-}
-
 export function ProximosSorteios({ dados, hoje }: { dados: DadosDashboard; hoje: string }) {
+  if (dados.proximos.length === 0) return null
   return (
-    <Bloco
-      id="titulo-proximos"
-      titulo="Próximos sorteios com apostas suas"
-      icone={CalendarClock}
-      vazio="Nenhuma aposta esperando sorteio."
-    >
+    <Bloco id="titulo-proximos" titulo="Próximos sorteios">
       {dados.proximos.map((p) => (
         <li key={`${p.slug}-${p.numero}`}>
           <Link
@@ -295,26 +261,22 @@ export function ProximosSorteios({ dados, hoje }: { dados: DadosDashboard; hoje:
   )
 }
 
-/** Legenda em HTML: amostra do traço (ou do bloco) + nome em cor de texto. */
-export function Legenda({ series, barras = false }: { series: SerieInfo[]; barras?: boolean }) {
+/** Legenda em HTML: amostra do traço + nome em cor de texto. */
+export function Legenda({ series }: { series: SerieInfo[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {series.map((s) => (
         <li key={s.chave} className="flex items-center gap-1.5">
           <svg width="20" height="10" aria-hidden="true" className="shrink-0">
-            {barras ? (
-              <rect x="2" y="1" width="16" height="8" rx="2" fill={s.cor} />
-            ) : (
-              <line
-                x1="0"
-                y1="5"
-                x2="20"
-                y2="5"
-                stroke={s.cor}
-                strokeWidth="2"
-                strokeDasharray={s.traco || undefined}
-              />
-            )}
+            <line
+              x1="0"
+              y1="5"
+              x2="20"
+              y2="5"
+              stroke={s.cor}
+              strokeWidth="2"
+              strokeDasharray={s.traco || undefined}
+            />
           </svg>
           {s.nome}
         </li>

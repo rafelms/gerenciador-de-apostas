@@ -12,7 +12,6 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -138,44 +137,42 @@ export function UsuariosPage() {
       )}
 
       {consulta.isSuccess && (
-        <ul className="grid gap-3">
+        <ul className="divide-y overflow-hidden rounded-2xl bg-card shadow-card dark:border">
           {usuarios.map((u) => (
             <li key={u.id}>
-              <Card className="py-0">
-                <CardContent className="flex flex-wrap items-center gap-3 p-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 font-medium">
-                      <span className="truncate">{u.nome}</span>
-                      {u.papel === 'admin' && <Badge>Admin</Badge>}
-                      {!u.ativo && <Badge variant="destructive">Desativado</Badge>}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground">{u.email}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Último acesso: {u.ultimo_acesso ? formatarDataHora(u.ultimo_acesso) : 'nunca'}
-                    </p>
-                  </div>
-                  {u.id !== perfil?.id &&
-                    (u.ativo ? (
-                      <ConfirmDialog
-                        titulo={`Desativar ${u.nome}?`}
-                        descricao="A pessoa é desconectada de todos os aparelhos e perde o acesso até ser reativada. Os dados dela são mantidos."
-                        textoConfirmar="Desativar"
-                        destrutivo
-                        onConfirmar={() => alterar.mutateAsync({ id: u.id, ativar: false })}
-                      >
-                        <Button variant="outline">Desativar</Button>
-                      </ConfirmDialog>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        disabled={ativos >= LIMITE || alterar.isPending}
-                        onClick={() => alterar.mutate({ id: u.id, ativar: true })}
-                      >
-                        Reativar
-                      </Button>
-                    ))}
-                </CardContent>
-              </Card>
+              <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    <span className="truncate">{u.nome}</span>
+                    {u.papel === 'admin' && <Badge>Admin</Badge>}
+                    {!u.ativo && <Badge variant="destructive">Desativado</Badge>}
+                  </p>
+                  <p className="truncate text-sm text-muted-foreground">{u.email}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Último acesso: {u.ultimo_acesso ? formatarDataHora(u.ultimo_acesso) : 'nunca'}
+                  </p>
+                </div>
+                {u.id !== perfil?.id &&
+                  (u.ativo ? (
+                    <ConfirmDialog
+                      titulo={`Desativar ${u.nome}?`}
+                      descricao="A pessoa é desconectada de todos os aparelhos e perde o acesso até ser reativada. Os dados dela são mantidos."
+                      textoConfirmar="Desativar"
+                      destrutivo
+                      onConfirmar={() => alterar.mutateAsync({ id: u.id, ativar: false })}
+                    >
+                      <Button variant="outline">Desativar</Button>
+                    </ConfirmDialog>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      disabled={ativos >= LIMITE || alterar.isPending}
+                      onClick={() => alterar.mutate({ id: u.id, ativar: true })}
+                    >
+                      Reativar
+                    </Button>
+                  ))}
+              </div>
             </li>
           ))}
         </ul>
