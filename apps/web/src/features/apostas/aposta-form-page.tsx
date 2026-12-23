@@ -152,7 +152,7 @@ function Formulario({ id, inicial }: { id?: string | undefined; inicial: FormApo
           </>
         )}
 
-        <div className="sticky bottom-(--base-fixa) z-10 flex gap-2 rounded-2xl bg-card p-2 shadow-card dark:border lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <div className="sticky bottom-(--base-fixa) z-10 flex gap-2 max-lg:rounded-2xl max-lg:bg-card max-lg:p-2 max-lg:shadow-card max-lg:dark:border lg:static">
           {!desktop && etapa > 0 && (
             <Button type="button" variant="outline" onClick={() => setEtapa((e) => e - 1)}>
               <ArrowLeft aria-hidden="true" /> Voltar
