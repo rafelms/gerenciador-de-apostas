@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { carregarConfigPremio } from '@/features/conferencia/api'
 import { chaves } from '@/lib/query-keys'
+import { classeOpcao } from '@/lib/estilos'
 import { cn } from '@/lib/utils'
 
 interface Pessoa {
@@ -122,21 +123,12 @@ export function SimuladorPage() {
                     aria-checked={tipoValor === v}
                     onClick={() => setTipoValor(v)}
                     className={cn(
-                      'flex min-h-14 flex-col items-center justify-center rounded-lg border p-2 transition-colors duration-150',
-                      tipoValor === v
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'bg-card hover:bg-accent',
+                      'flex min-h-14 flex-col items-center justify-center rounded-lg p-2 transition-colors duration-150',
+                      classeOpcao(tipoValor === v),
                     )}
                   >
                     <span className="text-sm font-semibold">{rotulo}</span>
-                    <span
-                      className={cn(
-                        'text-xs',
-                        tipoValor === v ? 'opacity-90' : 'text-muted-foreground',
-                      )}
-                    >
-                      {descricao}
-                    </span>
+                    <span className="text-sm text-muted-foreground">{descricao}</span>
                   </button>
                 ))}
               </div>

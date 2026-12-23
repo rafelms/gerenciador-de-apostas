@@ -1,24 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  BarChart3,
-  Hash,
-  RefreshCw,
-  Trophy,
-  Wallet,
-} from 'lucide-react'
-import { lazy } from 'react'
+import { BarChart3, RefreshCw } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
 import { CabecalhoPagina } from '@/components/cabecalho-pagina'
 import { Campo } from '@/components/campo'
 import { EmptyState } from '@/components/empty-state'
-import { KpiCard } from '@/components/kpi-card'
+import { Indicador, Indicadores } from '@/components/kpi-card'
 import { ModalidadeChip } from '@/components/modalidade-chip'
 import { MoneyText } from '@/components/money-text'
 import { SelectNativo } from '@/components/select-nativo'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { COR_PADRAO, porcentagem } from '@/features/dashboard/linhas'
@@ -30,14 +22,8 @@ import {
   rotulosPeriodo,
   type FiltrosDashboard,
 } from '@/features/dashboard/periodo'
-import { CartaoGrafico, Legenda } from '@/features/dashboard/secoes'
-import { SERIES_BARRAS } from '@/features/dashboard/series'
 import { formatarData, hojeIso } from '@/lib/formatadores'
 import { carregarMetricas, chavesAdmin, type MetricaUsuario } from './api'
-
-const GraficoGastoRecuperado = lazy(async () => ({
-  default: (await import('@/features/dashboard/graficos')).GraficoGastoRecuperado,
-}))
 
 /** Métricas do admin (seção 11.13): somente agregados por usuário e totais gerais. */
 export function AdminMetricasPage() {
@@ -140,26 +126,20 @@ export function AdminMetricasPage() {
             <h2 id="titulo-totais" className="sr-only">
               Totais gerais
             </h2>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <KpiCard
+            <Indicadores>
+              <Indicador
                 titulo="Gasto total"
-                icone={Wallet}
                 valor={<MoneyText centavos={total.gasto} />}
                 detalhe={`${comApostas.length} de ${usuarios.length} usuários apostaram`}
               />
-              <KpiCard
-                titulo="Recuperado"
-                icone={Trophy}
-                valor={<MoneyText centavos={total.recuperado} />}
-              />
-              <KpiCard
+              <Indicador titulo="Recuperado" valor={<MoneyText centavos={total.recuperado} />} />
+              <Indicador
                 titulo="Saldo"
-                icone={saldo >= 0 ? ArrowUpRight : ArrowDownRight}
                 valor={<MoneyText centavos={saldo} comSinal />}
                 detalhe={`ROI ${porcentagem(total.gasto > 0 ? saldo / total.gasto : null, true)}`}
               />
-              <KpiCard titulo="Apostas" icone={Hash} valor={total.qtd.toLocaleString('pt-BR')} />
-            </div>
+              <Indicador titulo="Apostas" valor={total.qtd.toLocaleString('pt-BR')} />
+            </Indicadores>
           </section>
 
           {comApostas.length === 0 ? (
@@ -169,22 +149,10 @@ export function AdminMetricasPage() {
               descricao="Escolha outro período para ver as métricas."
             />
           ) : (
-            <CartaoGrafico
-              id="titulo-por-usuario"
-              titulo="Gasto e recuperado por usuário"
-              legenda={<Legenda series={SERIES_BARRAS} barras />}
-              grafico={
-                <GraficoGastoRecuperado
-                  itens={comApostas.map((u) => ({
-                    nome: u.nome.split(' ')[0] ?? u.nome,
-                    gasto: u.gasto,
-                    recuperado: u.recuperado,
-                  }))}
-                />
-              }
-              tabela={<TabelaMetricas usuarios={usuarios} />}
-              tabelaAberta
-            />
+            <Card className="min-w-0 gap-3 p-5 lg:p-6">
+              <h2 className="text-lg font-medium">Por usuário</h2>
+              <TabelaMetricas usuarios={usuarios} />
+            </Card>
           )}
         </div>
       )}

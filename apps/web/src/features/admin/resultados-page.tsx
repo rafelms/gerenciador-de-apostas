@@ -74,7 +74,7 @@ function Sincronizar() {
       <CardContent className="grid gap-4">
         <p className="text-sm text-muted-foreground">
           Busca na API da CAIXA o último concurso de cada modalidade e os que as apostas precisam, e
-          confere as apostas. Roda sozinho às 22h30 e às 9h.
+          confere as apostas. Roda sozinho quatro vezes por dia.
         </p>
         <Button className="w-fit" onClick={() => sync.mutate()} disabled={sync.isPending}>
           {sync.isPending ? (
@@ -366,7 +366,7 @@ function LancarManual({ modalidades }: { modalidades: Modalidade[] }) {
             Use quando a API da CAIXA não responder. Ao salvar, as apostas do concurso são
             conferidas. Sem o rateio, as apostas premiadas ficam com o valor a confirmar.
           </p>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="manual-modalidade">Modalidade</Label>
               <SelectNativo
@@ -446,7 +446,12 @@ function Log({ modalidades }: { modalidades: Modalidade[] }) {
           <h2>Log da sincronização</h2>
         </CardTitle>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
+      <CardContent
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+        tabIndex={0}
+        role="region"
+        aria-label="Log da sincronização, role para os lados"
+      >
         {logs.isPending && <Skeleton className="h-32 w-full" />}
         {logs.isError && (
           <Button variant="outline" onClick={() => void logs.refetch()}>
@@ -461,16 +466,16 @@ function Log({ modalidades }: { modalidades: Modalidade[] }) {
             <caption className="sr-only">Últimas 50 execuções</caption>
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="py-2 pr-4 font-medium">
                   Quando
                 </th>
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="py-2 pr-4 font-medium">
                   Modalidade
                 </th>
-                <th scope="col" className="hidden py-2 font-medium sm:table-cell">
+                <th scope="col" className="hidden py-2 pr-4 font-medium sm:table-cell">
                   Origem
                 </th>
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="py-2 pr-4 font-medium">
                   Situação
                 </th>
               </tr>
@@ -480,13 +485,13 @@ function Log({ modalidades }: { modalidades: Modalidade[] }) {
                 const m = l.modalidade_id ? porId.get(l.modalidade_id) : undefined
                 return (
                   <tr key={l.id} className="border-b align-top last:border-0">
-                    <td className="py-2 whitespace-nowrap tabular-nums">
+                    <td className="py-2 pr-4 whitespace-nowrap tabular-nums">
                       {formatarDataHora(l.executado_em)}
                     </td>
-                    <td className="py-2">
+                    <td className="py-2 pr-4">
                       {m ? <ModalidadeChip nome={m.nome} cor={m.cor} /> : '—'}
                     </td>
-                    <td className="hidden py-2 sm:table-cell">
+                    <td className="hidden py-2 pr-4 sm:table-cell">
                       {
                         {
                           cron: 'Automática',
@@ -547,9 +552,11 @@ export function AdminResultadosPage() {
           <div className="grid content-start gap-4">
             <Sincronizar />
             <Historico modalidades={modalidades.data} />
-            <Log modalidades={modalidades.data} />
           </div>
           <LancarManual modalidades={modalidades.data} />
+          <div className="min-w-0 lg:col-span-2">
+            <Log modalidades={modalidades.data} />
+          </div>
         </div>
       )}
     </>

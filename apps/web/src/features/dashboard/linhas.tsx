@@ -10,11 +10,14 @@ export const COR_PADRAO = '#6A6F9E'
 export const porcentagem = (v: number | null, sinal = false) =>
   v === null
     ? '—'
-    : v.toLocaleString('pt-BR', {
-        style: 'percent',
-        maximumFractionDigits: 1,
-        signDisplay: sinal ? 'exceptZero' : 'auto',
-      })
+    : v
+        .toLocaleString('pt-BR', {
+          style: 'percent',
+          maximumFractionDigits: 1,
+          signDisplay: sinal ? 'exceptZero' : 'auto',
+        })
+        // O mesmo sinal de menos dos valores em R$.
+        .replace('-', '−')
 
 export const linhasPorModalidade = (d: DadosDashboard) =>
   d.por_modalidade.map((m) => ({

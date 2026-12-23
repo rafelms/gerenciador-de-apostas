@@ -19,20 +19,9 @@ export function AuthLayout({ titulo, descricao, children, rodape }: AuthLayoutPr
     <div className="flex min-h-dvh">
       <aside className="m-3 hidden w-[44%] max-w-2xl flex-col justify-between rounded-2xl bg-tinta p-10 text-tinta-foreground lg:flex">
         <Logo className="text-2xl" escuro />
-        <div className="grid gap-8">
-          <p className="font-display text-5xl leading-[1.05] font-light tracking-tight">
-            Cada aposta, cada prêmio, <span className="font-semibold">num número só.</span>
-          </p>
-          <div className="grid max-w-sm gap-3 rounded-2xl bg-white/6 p-5" aria-hidden="true">
-            <span className="text-sm text-tinta-muted">Saldo do período</span>
-            <span className="font-display text-4xl font-light tabular-nums">
-              +R$ 953<span className="opacity-45">,00</span>
-            </span>
-            <span className="w-fit rounded-full bg-menta px-2.5 py-0.5 text-xs font-medium text-menta-foreground">
-              ROI +12,4%
-            </span>
-          </div>
-        </div>
+        <p className="max-w-md font-display text-5xl leading-[1.1] font-light tracking-tight text-balance">
+          Cada aposta, cada prêmio, num número só.
+        </p>
         <p className="text-sm text-tinta-muted">
           Gasto, prêmios, bolões e orçamento das suas loterias, só para convidados.
         </p>

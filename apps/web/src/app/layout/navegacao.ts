@@ -1,5 +1,4 @@
 import {
-  Bell,
   CalendarDays,
   FileDown,
   FileUp,
@@ -10,7 +9,6 @@ import {
   PiggyBank,
   Plus,
   Scale,
-  Settings,
   ShieldCheck,
   Ticket,
   Trophy,
@@ -35,19 +33,41 @@ export const navPrincipal: ItemNav[] = [
   { rota: '/calendario', rotulo: 'Calendário', icone: CalendarDays },
 ]
 
-// Itens do menu "Mais" (mobile) — também listados na sidebar do desktop.
-export const navMais: ItemNav[] = [
-  // Aba temporária do concurso especial; sai do menu uma semana depois do sorteio.
-  ...(viradaNoMenu(hojeIso())
-    ? [{ rota: '/virada', rotulo: 'Mega da Virada', icone: PartyPopper }]
-    : []),
-  { rota: '/resultados', rotulo: 'Resultados', icone: Trophy },
-  { rota: '/analisador', rotulo: 'Analisador', icone: Microscope },
-  { rota: '/importar', rotulo: 'Importar', icone: FileUp },
-  { rota: '/exportar', rotulo: 'Exportar', icone: FileDown },
-  { rota: '/simulador-rateio', rotulo: 'Simular divisão', icone: Scale },
-  { rota: '/orcamento', rotulo: 'Orçamento', icone: PiggyBank },
-  { rota: '/notificacoes', rotulo: 'Notificações', icone: Bell },
-  { rota: '/configuracoes', rotulo: 'Configurações', icone: Settings },
-  { rota: '/admin', rotulo: 'Admin', icone: ShieldCheck, admin: true },
+export interface GrupoNav {
+  titulo: string
+  itens: ItemNav[]
+}
+
+// O resto do app, agrupado por finalidade: barra lateral no desktop, menu "Mais" no celular.
+// Avisos e Configurações não entram aqui: moram no sino e no menu da conta.
+export const navGrupos: GrupoNav[] = [
+  {
+    titulo: 'Sorteios',
+    itens: [
+      // Aba temporária do concurso especial; sai do menu uma semana depois do sorteio.
+      ...(viradaNoMenu(hojeIso())
+        ? [{ rota: '/virada', rotulo: 'Mega da Virada', icone: PartyPopper }]
+        : []),
+      { rota: '/resultados', rotulo: 'Resultados', icone: Trophy },
+    ],
+  },
+  {
+    titulo: 'Ferramentas',
+    itens: [
+      { rota: '/orcamento', rotulo: 'Orçamento', icone: PiggyBank },
+      { rota: '/analisador', rotulo: 'Analisador', icone: Microscope },
+      { rota: '/simulador-rateio', rotulo: 'Simular divisão', icone: Scale },
+    ],
+  },
+  {
+    titulo: 'Dados',
+    itens: [
+      { rota: '/importar', rotulo: 'Importar', icone: FileUp },
+      { rota: '/exportar', rotulo: 'Exportar', icone: FileDown },
+      { rota: '/admin', rotulo: 'Admin', icone: ShieldCheck, admin: true },
+    ],
+  },
 ]
+
+export const gruposVisiveis = (ehAdmin: boolean): GrupoNav[] =>
+  navGrupos.map((g) => ({ ...g, itens: g.itens.filter((i) => !i.admin || ehAdmin) }))

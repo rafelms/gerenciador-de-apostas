@@ -21,12 +21,17 @@ export function Logo({
       )}
     >
       <svg viewBox="0 0 64 64" className="size-[1.4em] shrink-0" aria-hidden="true">
-        <rect width="64" height="64" rx="16" className={escuro ? 'fill-menta' : 'fill-tinta'} />
+        <rect
+          width="64"
+          height="64"
+          rx="16"
+          className={escuro ? 'fill-menta' : 'fill-tinta dark:fill-menta'}
+        />
         <circle
           cx="32"
           cy="32"
           r="18"
-          className={escuro ? 'fill-tinta' : 'fill-tinta-foreground'}
+          className={escuro ? 'fill-tinta' : 'fill-tinta-foreground dark:fill-tinta'}
         />
         <circle cx="32" cy="32" r="8" className="fill-destaque" />
       </svg>

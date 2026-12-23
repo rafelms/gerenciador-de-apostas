@@ -45,11 +45,21 @@
   --serie-1: var(--color-grafico-azul-600);
   --serie-2: var(--color-grafico-laranja-600);
   --serie-3: var(--color-grafico-agua-600);
-  --radius: 1rem;
+  /* lg 8 px (detalhes), xl 12 px (campos), 2xl 16 px (cartões). Pílula só em botões. */
+  --radius: 0.5rem;
+  /* Altura ocupada pela barra inferior no celular; 1rem no desktop. Base de tudo que é fixo. */
+  --base-fixa: calc(5.75rem + env(safe-area-inset-bottom));
   --sombra-card: 0 1px 2px rgb(26 28 51 / 0.04), 0 4px 16px rgb(26 28 51 / 0.04);
 }
 
+@media (min-width: 64rem) {
+  :root {
+    --base-fixa: 1rem;
+  }
+}
+
 .dark {
+  color-scheme: dark;
   --background: var(--color-noite-900);
   --foreground: var(--color-noite-100);
   --card: var(--color-noite-800);

@@ -277,7 +277,7 @@ test.describe('Aceite F1', () => {
 
     // O seed tem o resultado do 3069: 5 acertos destacados.
     await expect(page.getByText('Resultado do concurso 3069')).toBeVisible()
-    await expect(page.getByText('· 6 dezenas · 5 acertos')).toBeVisible()
+    await expect(page.getByText('· 5 acertos')).toBeVisible()
 
     await page.getByRole('button', { name: 'Excluir' }).click()
     await expect(
@@ -310,8 +310,8 @@ test.describe('Aceite F1', () => {
     await entrarPelaTela(page, email)
     await expect(page).toHaveURL('/')
     const gasto = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: 'Gasto' }) })
+      .locator('[data-indicador]')
+      .filter({ has: page.getByText('Gasto', { exact: true }) })
     await expect(gasto.getByText('R$ 42,00', { exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Mega-Sena 3070' })).toBeVisible()
     await semRolagemHorizontal(page)

@@ -9,12 +9,12 @@ import {
 } from '@shared/analisador.ts'
 import type { RegraModalidade } from '@shared/regras/index.ts'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CalendarCheck, Grid3x3, Layers, Pencil, Combine } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Campo } from '@/components/campo'
-import { KpiCard } from '@/components/kpi-card'
+import { Indicador, Indicadores } from '@/components/kpi-card'
 import { SelectNativo } from '@/components/select-nativo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -117,27 +117,24 @@ export function Analise({ modalidade, jogos }: AnaliseProps) {
 
   return (
     <div className="grid gap-4">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard titulo="Jogos" valor={jogos.length} icone={Layers} />
-        <KpiCard
+      <Indicadores>
+        <Indicador titulo="Jogos" valor={jogos.length} />
+        <Indicador
           titulo="Dezenas usadas"
           valor={`${cob.usadas}/${cob.total}`}
-          icone={Grid3x3}
           detalhe={`${Math.round((cob.usadas / cob.total) * 100)}% do volante`}
         />
-        <KpiCard
+        <Indicador
           titulo="Sobreposição média"
           valor={sobre.media === null ? '—' : decimal.format(sobre.media)}
-          icone={Combine}
           detalhe={sobre.media === null ? 'Precisa de 2 jogos' : 'dezenas em comum por par'}
         />
-        <KpiCard
+        <Indicador
           titulo="Último concurso"
           valor={ultimo ? ultimo.numero : '—'}
-          icone={CalendarCheck}
           detalhe={ultimo ? ultimo.dezenas.map(dz).join(' ') : 'Sem resultado sincronizado'}
         />
-      </div>
+      </Indicadores>
 
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">

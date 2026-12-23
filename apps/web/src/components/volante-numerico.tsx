@@ -95,7 +95,7 @@ export function VolanteNumerico({
               onClick={() => alternar(d)}
               style={ativa && cor ? estiloDezenaMarcada(cor) : undefined}
               className={cn(
-                'flex h-11 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-150',
+                'flex h-11 items-center justify-center rounded-lg text-sm font-semibold tabular-nums transition-colors duration-150',
                 'disabled:cursor-not-allowed disabled:opacity-40',
                 ativa ? !cor && 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-accent',
               )}

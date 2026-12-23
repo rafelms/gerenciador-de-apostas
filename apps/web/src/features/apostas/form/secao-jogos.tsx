@@ -21,7 +21,6 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { VolanteNumerico } from '@/components/volante-numerico'
 import { precoVigente, type Modalidade } from '@/features/modalidades/use-modalidades'
-import { cn } from '@/lib/utils'
 import type { FormAposta } from './estado'
 import { promptParaIA } from './prompt-ia'
 
@@ -150,7 +149,7 @@ export function SecaoJogos({ modalidade }: { modalidade: Modalidade | undefined 
 
   return (
     <div className="grid gap-4">
-      <ol className="grid gap-3">
+      <ol className="divide-y">
         {fields.map((field, i) => {
           const dezenas = jogos[i]?.dezenas ?? []
           const erro = formState.errors.jogos?.[i]?.message
@@ -162,15 +161,15 @@ export function SecaoJogos({ modalidade }: { modalidade: Modalidade | undefined 
               ? modalidade.regra.custoJogo(dezenas.length, preco)
               : null
           return (
-            <li
-              key={field.id}
-              className={cn('rounded-xl border bg-card p-3', editando && 'border-primary')}
-            >
+            <li key={field.id} className="py-4 first:pt-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span className="font-semibold">Jogo {i + 1}</span>
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {dezenas.length} dezenas{custo !== null && ` · ${formatarBRL(custo)}`}
-                </span>
+                {/* No jogo aberto, o volante já mostra a quantidade e o custo. */}
+                {!editando && (
+                  <span className="text-sm text-muted-foreground tabular-nums">
+                    {dezenas.length} dezenas{custo !== null && ` · ${formatarBRL(custo)}`}
+                  </span>
+                )}
                 <span className="flex-1" />
                 {!editando && (
                   <Button

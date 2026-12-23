@@ -104,6 +104,8 @@ export function Divisao({
     dataPagamento: p.data_pagamento,
   }))
   const soma = participantes.reduce((a, p) => a + p.peso, 0)
+  // Peso e percentual só ajudam quando as partes são diferentes.
+  const pesosIguais = new Set(participantes.map((p) => p.peso)).size === 1
   const partes = partesDaDivisao(aposta.valor_pago_centavos, participantes)
 
   // Prêmio do concurso selecionado, dividido pelos pesos (seção 9.6). O líquido gravado
@@ -180,12 +182,22 @@ export function Divisao({
                     Participante
                   </span>
                 </th>
-                <th scope="col" className="hidden py-2 pl-3 text-right font-medium sm:table-cell">
-                  Peso
-                </th>
-                <th scope="col" className={cn('py-2 pl-3 text-right font-medium', ocultaNoCelular)}>
-                  %
-                </th>
+                {!pesosIguais && (
+                  <>
+                    <th
+                      scope="col"
+                      className="hidden py-2 pl-3 text-right font-medium sm:table-cell"
+                    >
+                      Peso
+                    </th>
+                    <th
+                      scope="col"
+                      className={cn('py-2 pl-3 text-right font-medium', ocultaNoCelular)}
+                    >
+                      %
+                    </th>
+                  </>
+                )}
                 <th scope="col" className={cn('py-2 pl-3 text-right font-medium', ocultaNoCelular)}>
                   Gasto
                 </th>
@@ -232,12 +244,19 @@ export function Divisao({
                       />
                     )}
                   </td>
-                  <td className="hidden py-2 pl-3 text-right tabular-nums sm:table-cell">
-                    {p.peso.toLocaleString('pt-BR')}
-                  </td>
-                  <td className={cn('py-2 pl-3 text-right tabular-nums', ocultaNoCelular)}>
-                    {((p.peso / soma) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
-                  </td>
+                  {!pesosIguais && (
+                    <>
+                      <td className="hidden py-2 pl-3 text-right tabular-nums sm:table-cell">
+                        {p.peso.toLocaleString('pt-BR')}
+                      </td>
+                      <td className={cn('py-2 pl-3 text-right tabular-nums', ocultaNoCelular)}>
+                        {((p.peso / soma) * 100).toLocaleString('pt-BR', {
+                          maximumFractionDigits: 1,
+                        })}
+                        %
+                      </td>
+                    </>
+                  )}
                   <td className={cn('py-2 pl-3 text-right', ocultaNoCelular)}>
                     <MoneyText centavos={partes[i] ?? 0} />
                   </td>
@@ -269,10 +288,10 @@ export function Divisao({
             role="group"
             aria-label="Confirmar pagamentos"
             className={cn(
-              'mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card p-3',
+              'mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl',
               // Lista comprida: com alguém marcado, a ação fica à vista (acima da barra do celular).
               selecionadas.length > 0 &&
-                'sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 lg:bottom-4',
+                'sticky bottom-(--base-fixa) z-10 border bg-card p-3 shadow-card',
             )}
           >
             <p className="text-sm tabular-nums" aria-live="polite">
@@ -289,19 +308,16 @@ export function Divisao({
                 </>
               )}
             </p>
-            <Button
-              className="grow sm:grow-0"
-              disabled={selecionadas.length === 0 || !online}
-              onClick={() => pagamento.abrir('confirmar', selecionadas)}
-            >
-              Confirmar pagamento
-            </Button>
+            {selecionadas.length > 0 && (
+              <Button
+                className="grow sm:grow-0"
+                disabled={!online}
+                onClick={() => pagamento.abrir('confirmar', selecionadas)}
+              >
+                Confirmar pagamento
+              </Button>
+            )}
           </div>
-        )}
-        {!premio && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            A divisão do prêmio (bruto, IR e líquido) aparece aqui quando a aposta for premiada.
-          </p>
         )}
       </CardContent>
       <DialogoPagamento

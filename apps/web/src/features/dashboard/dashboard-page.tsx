@@ -1,25 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  Hash,
-  ListFilter,
-  Percent,
-  Plus,
-  RefreshCw,
-  Ticket,
-  Trophy,
-  Wallet,
-} from 'lucide-react'
-import { lazy, useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight, Plus, RefreshCw, Ticket } from 'lucide-react'
+import { lazy, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { CabecalhoPagina } from '@/components/cabecalho-pagina'
 import { Campo } from '@/components/campo'
 import { EmptyState } from '@/components/empty-state'
-import { KpiCard } from '@/components/kpi-card'
 import { ModalidadeChip } from '@/components/modalidade-chip'
 import { MoneyText } from '@/components/money-text'
 import { SelectNativo } from '@/components/select-nativo'
@@ -29,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-provider'
-import { ApostaCard } from '@/features/apostas/aposta-card'
+import { ApostaLinha, ListaApostas } from '@/features/apostas/aposta-card'
 import { rotuloMes } from '@/features/calendario/calendario'
 import { useModalidades } from '@/features/modalidades/use-modalidades'
 import { ResumoOrcamento } from '@/features/orcamento/barra-orcamento'
@@ -48,21 +34,11 @@ import {
 } from './periodo'
 import { calcularTotais, carregarDashboard, ultimasApostas, type DadosDashboard } from './resumo'
 import { linhasPorModalidade, linhasPorTipo, porcentagem } from './linhas'
-import {
-  CartaoGrafico,
-  Legenda,
-  ProximosSorteios,
-  QuaseLa,
-  TabelaRoi,
-  ValeramAPena,
-} from './secoes'
-import { SERIES_BARRAS, SERIES_MENSAL } from './series'
+import { CartaoGrafico, Destaques, Legenda, ProximosSorteios, TabelaRoi } from './secoes'
+import { SERIES_MENSAL } from './series'
 
 const graficos = () => import('./graficos')
 const GraficoMensal = lazy(async () => ({ default: (await graficos()).GraficoMensal }))
-const GraficoGastoRecuperado = lazy(async () => ({
-  default: (await graficos()).GraficoGastoRecuperado,
-}))
 const GraficoAcertos = lazy(async () => ({ default: (await graficos()).GraficoAcertos }))
 
 /** Dashboard (seção 11.7): indicadores, gráficos e destaques do período escolhido. */
@@ -182,15 +158,7 @@ export function DashboardPage() {
         <h2 id="titulo-indicadores" className="sr-only">
           Indicadores do período
         </h2>
-        {dados.isPending && (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Skeleton className="col-span-2 h-48 rounded-2xl lg:col-span-3" />
-            <Skeleton className="col-span-2 h-48 rounded-2xl lg:col-span-1" />
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-32 rounded-2xl" />
-            ))}
-          </div>
-        )}
+        {dados.isPending && <Skeleton className="h-52 rounded-2xl" />}
         {dados.isError && (
           <EmptyState
             icone={RefreshCw}
@@ -203,94 +171,108 @@ export function DashboardPage() {
           />
         )}
         {totais && (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {/* Número principal em destaque, como num extrato: o saldo do período. */}
-            <Card className="col-span-2 justify-between gap-6 p-6 lg:col-span-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-sans text-sm font-medium text-muted-foreground">Saldo</h3>
-                  <p className="text-xs text-muted-foreground first-letter:uppercase">
-                    {intervalo.rotulo}
-                  </p>
+          <Card className="gap-6 p-5 lg:p-6">
+            <div className="grid gap-6">
+              {/* O número principal, como num extrato; os que o explicam vêm na linha de baixo. */}
+              <dl>
+                <div data-indicador>
+                  <dt className="text-sm text-muted-foreground">Saldo</dt>
+                  <dd className="font-display text-5xl font-light tracking-tight sm:text-6xl">
+                    <MoneyText centavos={totais.saldo} comSinal centavosSuaves />
+                  </dd>
                 </div>
-                <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  {totais.saldo >= 0 ? (
-                    <ArrowUpRight className="size-5" aria-hidden="true" />
-                  ) : (
-                    <ArrowDownRight className="size-5" aria-hidden="true" />
-                  )}
-                </span>
-              </div>
-              <p className="font-display text-5xl font-light tracking-tight sm:text-6xl">
-                <MoneyText centavos={totais.saldo} comSinal centavosSuaves />
-              </p>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">Recuperado menos gasto, sua parte.</p>
-                {totais.qtdApostas > 0 && (
-                  <Button asChild size="sm" className="min-h-11">
-                    <Link to={linkLista}>
-                      <ListFilter aria-hidden="true" />
-                      Ver {totais.qtdApostas === 1
-                        ? 'a aposta'
-                        : `as ${totais.qtdApostas} apostas`}{' '}
-                      do período
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            </Card>
-            <KpiCard
-              titulo="ROI"
-              icone={Percent}
-              valor={<span className="text-4xl break-all">{porcentagem(totais.roi, true)}</span>}
-              detalhe="Saldo ÷ gasto: quanto voltou de cada real apostado."
-              destaque
-              className="col-span-2 justify-between lg:col-span-1"
-            />
-            <KpiCard
-              titulo="Gasto"
-              icone={Wallet}
-              valor={<MoneyText centavos={totais.gasto} centavosSuaves />}
-              detalhe="Sua parte nas apostas"
-            />
-            <KpiCard
-              titulo="Recuperado"
-              icone={Trophy}
-              valor={<MoneyText centavos={totais.recuperado} centavosSuaves />}
-              detalhe="Prêmios líquidos (sua parte)"
-            />
-            <KpiCard
-              titulo="Apostas"
-              icone={Hash}
-              valor={totais.qtdApostas.toLocaleString('pt-BR')}
-            />
-            <KpiCard
-              titulo="Premiadas"
-              icone={Trophy}
-              valor={porcentagem(totais.taxaPremiadas)}
-              detalhe="Entre as já conferidas"
-            />
-          </div>
+              </dl>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-t pt-5 sm:grid-cols-5">
+                <Numero titulo="Gasto">
+                  <MoneyText centavos={totais.gasto} />
+                </Numero>
+                <Numero titulo="Recuperado">
+                  <MoneyText centavos={totais.recuperado} />
+                </Numero>
+                <Numero titulo="ROI">{porcentagem(totais.roi, true)}</Numero>
+                <Numero titulo="Apostas">{totais.qtdApostas.toLocaleString('pt-BR')}</Numero>
+                <Numero titulo="Premiadas">{porcentagem(totais.taxaPremiadas)}</Numero>
+              </dl>
+            </div>
+            {totais.qtdApostas > 0 && (
+              <Link
+                to={linkLista}
+                className="-my-3 inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                Ver {totais.qtdApostas === 1 ? 'a aposta' : `as ${totais.qtdApostas} apostas`} do
+                período
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Link>
+            )}
+          </Card>
         )}
       </section>
 
-      <Card className="mb-8 gap-3 p-5" role="region" aria-labelledby="titulo-orcamento">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="titulo-orcamento" className="text-lg font-medium first-letter:uppercase">
-            Orçamento de {rotuloMes(mesOrcamento)}
-          </h2>
-          <Button asChild variant="link" className="h-auto px-0">
-            <Link to="/orcamento">Ajustar</Link>
-          </Button>
+      <div className="mb-10 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section aria-labelledby="titulo-ultimas" className="min-w-0">
+          <div className="mb-2 flex min-h-11 items-center justify-between gap-2">
+            <h2 id="titulo-ultimas" className="text-lg font-medium">
+              Últimas apostas
+            </h2>
+            {!!ultimas.data?.length && (
+              <Button asChild variant="link" className="px-0 text-sm">
+                <Link to="/apostas">Ver todas</Link>
+              </Button>
+            )}
+          </div>
+          {ultimas.isPending && <Skeleton className="h-36 w-full rounded-2xl" />}
+          {ultimas.isError && (
+            <EmptyState
+              icone={RefreshCw}
+              titulo="Não foi possível carregar as apostas"
+              acao={
+                <Button variant="outline" onClick={() => void ultimas.refetch()}>
+                  Tentar de novo
+                </Button>
+              }
+            />
+          )}
+          {ultimas.data?.length === 0 && (
+            <EmptyState
+              icone={Ticket}
+              titulo="Nenhuma aposta ainda"
+              descricao="Registre sua primeira aposta para acompanhar gastos e resultados."
+              acao={
+                <Button asChild>
+                  <Link to="/apostas/nova">
+                    <Plus aria-hidden="true" /> Nova aposta
+                  </Link>
+                </Button>
+              }
+            />
+          )}
+          {!!ultimas.data?.length && (
+            <ListaApostas>
+              {ultimas.data.map((a) => (
+                <ApostaLinha key={a.id} aposta={a} />
+              ))}
+            </ListaApostas>
+          )}
+        </section>
+        <div className="grid min-w-0 content-start gap-4 lg:pt-13">
+          {dados.data && <ProximosSorteios dados={dados.data} hoje={hoje} />}
+          <Card className="gap-3 p-5" role="region" aria-labelledby="titulo-orcamento">
+            <h2 id="titulo-orcamento" className="text-lg font-medium first-letter:uppercase">
+              Orçamento de {rotuloMes(mesOrcamento)}
+            </h2>
+            <ResumoOrcamento mes={mesOrcamento} convite />
+            <Button asChild variant="link" className="-my-2 h-11 w-fit px-0 text-sm">
+              <Link to="/orcamento">Ajustar</Link>
+            </Button>
+          </Card>
         </div>
-        <ResumoOrcamento mes={mesOrcamento} convite />
-      </Card>
+      </div>
 
       {dados.data && totais && totais.qtdApostas > 0 && (
         <Graficos dados={dados.data} intervalo={intervalo} hoje={hoje} />
       )}
       {dados.data && totais?.qtdApostas === 0 && (
-        <div className="mb-8">
+        <div>
           <EmptyState
             icone={Ticket}
             titulo="Nenhuma aposta neste período"
@@ -298,60 +280,16 @@ export function DashboardPage() {
           />
         </div>
       )}
-      {dados.data && (
-        <div className="mb-8">
-          <ProximosSorteios dados={dados.data} hoje={hoje} />
-        </div>
-      )}
-
-      <section aria-labelledby="titulo-ultimas">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 id="titulo-ultimas" className="text-xl font-medium">
-            Últimas apostas
-          </h2>
-          {!!ultimas.data?.length && (
-            <Button asChild variant="link" className="px-0">
-              <Link to="/apostas">Ver todas</Link>
-            </Button>
-          )}
-        </div>
-        {ultimas.isPending && <Skeleton className="h-36 w-full rounded-2xl" />}
-        {ultimas.isError && (
-          <EmptyState
-            icone={RefreshCw}
-            titulo="Não foi possível carregar as apostas"
-            acao={
-              <Button variant="outline" onClick={() => void ultimas.refetch()}>
-                Tentar de novo
-              </Button>
-            }
-          />
-        )}
-        {ultimas.data?.length === 0 && (
-          <EmptyState
-            icone={Ticket}
-            titulo="Nenhuma aposta ainda"
-            descricao="Registre sua primeira aposta para acompanhar gastos e resultados."
-            acao={
-              <Button asChild>
-                <Link to="/apostas/nova">
-                  <Plus aria-hidden="true" /> Nova aposta
-                </Link>
-              </Button>
-            }
-          />
-        )}
-        {!!ultimas.data?.length && (
-          <ul className="grid gap-3 lg:grid-cols-2">
-            {ultimas.data.map((a) => (
-              <li key={a.id}>
-                <ApostaCard aposta={a} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </>
+  )
+}
+
+function Numero({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div data-indicador className="min-w-0">
+      <dt className="text-sm text-muted-foreground">{titulo}</dt>
+      <dd className="mt-0.5 font-display text-xl font-medium tabular-nums">{children}</dd>
+    </div>
   )
 }
 
@@ -364,17 +302,21 @@ function Graficos({
   intervalo: { inicio: string | null; fim: string | null }
   hoje: string
 }) {
-  const serie = useMemo(() => serieMensal(dados.mensal, intervalo, hoje), [dados, intervalo, hoje])
+  const serie = useMemo(() => {
+    const meses = serieMensal(dados.mensal, intervalo, hoje)
+    // Começa no primeiro mês com movimento: "Este ano" não mostra meses zerados antes dele.
+    const inicio = meses.findIndex((m) => m.gasto !== 0 || m.recuperado !== 0)
+    return inicio > 0 ? meses.slice(inicio) : meses
+  }, [dados, intervalo, hoje])
   const modalidades = useMemo(() => linhasPorModalidade(dados), [dados])
   const tipos = useMemo(() => linhasPorTipo(dados), [dados])
 
   return (
     <div className="mb-8 grid gap-4">
-      {serie.length >= 2 ? (
+      {serie.length >= 2 && (
         <CartaoGrafico
           id="titulo-evolucao"
           titulo="Evolução mês a mês"
-          descricao="Gasto e recuperado em cada mês, e o saldo somado desde o início do período."
           legenda={<Legenda series={SERIES_MENSAL} />}
           grafico={<GraficoMensal serie={serie} />}
           tabela={
@@ -419,53 +361,18 @@ function Graficos({
             </div>
           }
         />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          O gráfico mês a mês aparece quando o período tem dois meses ou mais.
-        </p>
       )}
 
-      {/* Um embaixo do outro: a tabela de ROI precisa da largura toda. */}
-      <div className="grid gap-4">
-        <CartaoGrafico
-          id="titulo-por-modalidade"
-          titulo="Por modalidade"
-          legenda={<Legenda series={SERIES_BARRAS} barras />}
-          grafico={
-            <GraficoGastoRecuperado
-              itens={dados.por_modalidade.map((m) => ({
-                nome: m.nome,
-                gasto: m.gasto,
-                recuperado: m.recuperado,
-              }))}
-            />
-          }
-          tabelaAberta
-          tabela={
-            <TabelaRoi rotulo="ROI por modalidade" coluna="Modalidade" linhas={modalidades} />
-          }
-        />
-        <CartaoGrafico
-          id="titulo-por-tipo"
-          titulo="Por tipo de aposta"
-          legenda={<Legenda series={SERIES_BARRAS} barras />}
-          grafico={
-            <GraficoGastoRecuperado
-              itens={tipos.map((t) => ({
-                nome: t.nome,
-                gasto: t.gasto,
-                recuperado: t.recuperado,
-              }))}
-            />
-          }
-          tabelaAberta
-          tabela={<TabelaRoi rotulo="ROI por tipo" coluna="Tipo" linhas={tipos} />}
-        />
-      </div>
+      <Card className="min-w-0 gap-3 p-5 lg:p-6" role="region" aria-labelledby="titulo-grupos">
+        <h2 id="titulo-grupos" className="text-lg font-medium">
+          Gasto e retorno
+        </h2>
+        <TabelaRoi rotulo="ROI por modalidade" coluna="Modalidade" linhas={modalidades} />
+        <TabelaRoi rotulo="ROI por tipo" coluna="Tipo" linhas={tipos} />
+      </Card>
 
       <DistribuicaoAcertos dados={dados} />
-      <ValeramAPena dados={dados} />
-      <QuaseLa dados={dados} />
+      <Destaques dados={dados} />
     </div>
   )
 }

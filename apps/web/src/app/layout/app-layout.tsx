@@ -4,13 +4,15 @@ import { Outlet } from 'react-router'
 import { BarraInferior } from './barra-inferior'
 import { BarraSuperior } from './barra-superior'
 import { BarraLateral } from './barra-lateral'
+import { useNotificacoesAoVivo } from '@/features/notificacoes/use-notificacoes'
 
 /**
  * Casca do app autenticado.
  * Mobile: barra superior + conteúdo + barra inferior flutuante (pílula escura).
- * Desktop (≥ lg): painel lateral escuro flutuante + barra superior + conteúdo.
+ * Desktop (≥ lg): painel lateral escuro (com avisos e conta no rodapé) + conteúdo.
  */
 export function AppLayout() {
+  useNotificacoesAoVivo()
   return (
     <div className="min-h-dvh lg:pl-[17rem]">
       <a
@@ -24,7 +26,7 @@ export function AppLayout() {
       <main
         id="conteudo"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none lg:px-8 lg:pb-12"
+        className="mx-auto w-full max-w-6xl px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none lg:px-8 lg:pt-10 lg:pb-16"
       >
         <AvisoOffline />
         <Outlet />
