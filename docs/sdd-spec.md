@@ -224,8 +224,8 @@ lotogestor/
 │   ├── seed.sql
 │   ├── tests/                        # pgTAP (RLS e constraints)
 │   └── functions/
-│       ├── deno.json                 # import map: "zod" -> "npm:zod@3", "@shared/" -> "../../packages/shared/src/"
-│       ├── _shared/                  # cors, auth helpers, supabase admin client
+│       ├── deno.json                 # import map: "zod" -> "npm:zod@^4.6.7" (e supabase-js, @std/assert); sem alias "@shared/"
+│       ├── _shared/                  # cors, auth helpers, supabase admin client; domain/ = cópia gerada de packages/shared (pnpm sync:shared)
 │       ├── sync-resultados/
 │       ├── conferir-apostas/
 │       └── admin-usuarios/
@@ -523,21 +523,21 @@ create function privado.eh_admin() returns boolean ... -- papel = 'admin' and at
 create function privado.eh_ativo() returns boolean ... -- ativo = true
 create function privado.aal2() returns boolean as $$ select coalesce(auth.jwt()->>'aal','') = 'aal2' $$ ...
 ```
-Políticas e funções novas usam `privado.eh_ativo()` etc. (os exemplos abaixo com `public.` são da época da criação; as políticas guardam a função, não o nome).
+Políticas e funções novas usam `privado.eh_ativo()` etc.
 - **Nenhuma função do schema `public` é executável por `anon`** (EXECUTE revogado de PUBLIC/anon, também nos privilégios padrão; teste pgTAP em `001_rls_cobertura`).
 
 Padrão para tabelas do usuário (`apostas`, `aposta_jogos`, `aposta_concursos`, `participantes`, `orcamentos`, `anexos`, `importacoes`):
 ```sql
 alter table apostas enable row level security;
 create policy "dono_select" on apostas for select to authenticated
-  using (user_id = (select auth.uid()) and public.eh_ativo());
+  using (user_id = (select auth.uid()) and privado.eh_ativo());
 create policy "dono_insert" on apostas for insert to authenticated
-  with check (user_id = (select auth.uid()) and public.eh_ativo());
+  with check (user_id = (select auth.uid()) and privado.eh_ativo());
 create policy "dono_update" on apostas for update to authenticated
-  using (user_id = (select auth.uid()) and public.eh_ativo())
+  using (user_id = (select auth.uid()) and privado.eh_ativo())
   with check (user_id = (select auth.uid()));
 create policy "dono_delete" on apostas for delete to authenticated
-  using (user_id = (select auth.uid()) and public.eh_ativo());
+  using (user_id = (select auth.uid()) and privado.eh_ativo());
 ```
 - Tabelas filhas validam também que a aposta pai pertence ao usuário (`exists (select 1 from apostas a where a.id = aposta_id and a.user_id = auth.uid())`).
 - `conferencias`, `premios`, `premio_divisoes`: **select** do dono; insert/update somente via service role (Edge Function), **exceto** `premios` com `valor_informado_manual = true`, que o dono pode inserir/editar.
@@ -555,7 +555,7 @@ returns table (user_id uuid, nome text, qtd_apostas int, gasto_centavos bigint,
                ultima_aposta date, por_modalidade jsonb)
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not (public.eh_admin() and public.aal2()) then
+  if not (privado.eh_admin() and privado.aal2()) then
     raise exception 'acesso negado' using errcode = '42501';
   end if;
   -- retorna SOMENTE agregados; nunca dezenas, observações, participantes ou anexos
@@ -710,7 +710,7 @@ calcularIR(base, cfg):
 - O admin não pode desativar a si mesmo.
 
 ### 10.4 Jobs (GitHub Actions `cron-resultados.yml`)
-- `30 1 * * *` (22h30 BRT) e `0 12 * * *` (09h00 BRT): `curl -X POST` em `sync-resultados` com `x-cron-secret`.
+- 4 horários por dia: `41 0` (21h41 BRT), `13 2` (23h13), `7 6` (03h07) e `37 11` (08h37). Cada execução roda `scripts/buscar-resultados-caixa.mjs`, que busca os concursos pendentes na CAIXA a partir do runner e os entrega a `sync-resultados` com `x-cron-secret` (seção 10.1).
 - Isso também evita a pausa do projeto Free por inatividade.
 
 ---
@@ -1124,7 +1124,7 @@ Dados de teste: **sempre fictícios**. Nunca commitar comprovantes reais.
 | API da CAIXA (não oficial) mudar ou bloquear | Normalizador isolado + resultado manual pelo admin + `sync_logs` |
 | Formato do PDF mudar | Parser por assinatura, tela de revisão obrigatória, testes com fixture |
 | Regra de IR/rateio interpretada errada | Configurável + snapshot `regra_ir` no prêmio + prêmio manual |
-| Pausa do Supabase Free | Cron 2×/dia |
+| Pausa do Supabase Free | Cron 4×/dia |
 | Vazamento por RLS mal escrita | pgTAP obrigatório no CI + Security Advisor |
 | Limite de e-mail do SMTP padrão | Poucos convites; SMTP próprio se necessário |
 
