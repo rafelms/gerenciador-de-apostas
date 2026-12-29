@@ -73,6 +73,7 @@ Todos os worktrees usam o **mesmo** Supabase local (mesmo `project_id` e portas)
 
 - `pnpm db:reset`, `pnpm db:test`, testes Deno e e2e: **uma sessão por vez**. Combine antes, porque o reset apaga o banco da outra.
 - Antes do e2e, confira que a 5173 está livre. Localmente, o Playwright reaproveita o servidor que estiver no ar e pode testar o código de outro worktree.
+- **Edge Functions vêm da pasta onde o `supabase start` rodou** (verificado em 29/12/2026: o container do edge runtime monta o `supabase/functions` dessa pasta). Quem valida functions de outro worktree combina antes, para o Supabase e sobe-o a partir do seu worktree (`pnpm exec supabase stop` e `pnpm db:start`, sem `--no-backup`), e devolve o ambiente ao fim.
 - Não encerre processos que você não iniciou.
 
 ## Produção
