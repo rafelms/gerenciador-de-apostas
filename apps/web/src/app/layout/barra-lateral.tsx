@@ -32,7 +32,7 @@ export function BarraLateral() {
   const { ehAdmin } = useAuth()
 
   return (
-    <aside className="fixed inset-y-3 left-3 z-30 hidden w-64 flex-col rounded-2xl bg-tinta text-tinta-foreground shadow-card lg:flex dark:border">
+    <aside className="fixed inset-y-3 left-3 z-30 hidden w-64 flex-col rounded-2xl bg-tinta text-tinta-foreground shadow-card lg:flex dark:border print:hidden">
       <div className="flex h-18 shrink-0 items-center px-6">
         <Logo className="text-xl" escuro />
       </div>

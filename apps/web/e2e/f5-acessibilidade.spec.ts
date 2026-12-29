@@ -25,6 +25,7 @@ const TELAS = [
   '/analisador',
   '/importar',
   '/exportar',
+  '/relatorio?de=2026-10-01&ate=2026-10-31',
   '/simulador-rateio',
   '/orcamento',
   '/virada',

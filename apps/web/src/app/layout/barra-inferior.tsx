@@ -28,7 +28,7 @@ export function BarraInferior() {
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 lg:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 lg:hidden print:hidden"
     >
       <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-full bg-tinta p-1.5 text-tinta-foreground shadow-lg dark:border">
         {navPrincipal.map((item) => {

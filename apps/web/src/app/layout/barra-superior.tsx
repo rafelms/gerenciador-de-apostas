@@ -92,7 +92,7 @@ export function MenuConta({ comNome = false }: { comNome?: boolean }) {
 /** Barra superior do celular: marca, avisos e conta. No desktop isso fica na barra lateral. */
 export function BarraSuperior() {
   return (
-    <header className="sticky top-0 z-20 bg-background/95 backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-20 bg-background/95 backdrop-blur lg:hidden print:hidden">
       <div className="flex h-16 items-center gap-1 px-4">
         <Link to="/" aria-label="LotoGestor — início">
           <Logo className="text-base" />
