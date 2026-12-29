@@ -98,6 +98,12 @@ export const router = createBrowserRouter([
                 }),
               },
               {
+                path: '/relatorio',
+                lazy: async () => ({
+                  Component: (await import('@/features/relatorio/relatorio-page')).RelatorioPage,
+                }),
+              },
+              {
                 path: '/resultados',
                 lazy: async () => ({
                   Component: (await import('@/features/resultados/resultados-page')).ResultadosPage,

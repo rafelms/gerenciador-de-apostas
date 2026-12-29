@@ -184,3 +184,48 @@
     }
   }
 }
+
+/* Impressão ("Gerar PDF" do relatório, seção 11.16): sempre claro e legível, mesmo no tema
+   escuro, só com o texto do relatório. As cores são fixas de propósito: o papel é branco. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    color-scheme: light;
+  }
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  .relatorio-impresso {
+    background: #fff;
+    color: #000;
+    font-size: 12pt;
+    line-height: 1.5;
+  }
+  .relatorio-impresso h2 {
+    margin: 1.2em 0 0.4em;
+    font-size: 14pt;
+    font-weight: 700;
+    border-bottom: 1px solid #000;
+    break-after: avoid;
+  }
+  .relatorio-impresso section:first-child h2 {
+    margin-top: 0;
+  }
+  .relatorio-impresso .aposta {
+    margin-bottom: 0.9em;
+  }
+  .relatorio-impresso .titulo {
+    font-weight: 700;
+    break-after: avoid;
+  }
+  /* Um jogo nunca é partido entre duas páginas. */
+  .relatorio-impresso p {
+    break-inside: avoid;
+    font-variant-numeric: tabular-nums;
+  }
+}

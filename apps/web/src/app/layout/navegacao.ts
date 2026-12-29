@@ -9,6 +9,7 @@ import {
   PiggyBank,
   Plus,
   Scale,
+  Send,
   ShieldCheck,
   Ticket,
   Trophy,
@@ -64,6 +65,7 @@ export const navGrupos: GrupoNav[] = [
     itens: [
       { rota: '/importar', rotulo: 'Importar', icone: FileUp },
       { rota: '/exportar', rotulo: 'Exportar', icone: FileDown },
+      { rota: '/relatorio', rotulo: 'Relatório', icone: Send },
       { rota: '/admin', rotulo: 'Admin', icone: ShieldCheck, admin: true },
     ],
   },
