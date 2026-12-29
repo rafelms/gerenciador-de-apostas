@@ -15,7 +15,7 @@ test.afterAll(async () => {
 
 test('Mega da Virada: confere na hora, mostra quem falta pagar e abre a aposta preenchida', async ({
   page,
-}) => {
+}, info) => {
   const { email } = await criarUsuario('membro')
 
   // Duas apostas no concurso 3100 (uma dividida) e outra em outro concurso (esta não entra).
@@ -95,8 +95,9 @@ test('Mega da Virada: confere na hora, mostra quem falta pagar e abre a aposta p
   // Nova aposta já vem com a modalidade e o concurso.
   await page.getByRole('link', { name: 'Nova aposta' }).first().click()
   await expect(page).toHaveURL(/concurso=3100/)
-  const proximo = page.getByRole('button', { name: 'Próximo' })
-  if (await proximo.isVisible()) await proximo.click()
+  // No mobile o formulário tem etapas; o viewport vem do projeto, não de olhar a tela, que
+  // pode ainda estar carregando (esqueleto sem o botão). O clique espera o botão aparecer.
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Próximo' }).click()
   await expect(page.getByLabel('Concurso', { exact: true })).toHaveValue('3100')
 })
 
