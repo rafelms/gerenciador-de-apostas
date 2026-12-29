@@ -195,7 +195,8 @@
   body {
     background: #fff !important;
     color: #000 !important;
-    color-scheme: light;
+    /* `!important`: o `.dark` do tema escuro tem mais peso e pintava a margem da folha. */
+    color-scheme: light !important;
   }
   [data-sonner-toaster] {
     display: none !important;

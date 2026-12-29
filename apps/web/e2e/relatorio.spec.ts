@@ -198,6 +198,59 @@ test('Relatório: o PDF sai claro mesmo no tema escuro', async ({ page }) => {
     }
   })
   expect(cores).toEqual({ fundo: 'rgb(255, 255, 255)', texto: 'rgb(0, 0, 0)' })
+
+  // A classe .dark continua aplicada, e mesmo assim o esquema de cores do papel é o claro:
+  // senão a margem da folha sai quase preta com "gráficos de plano de fundo" ligado.
+  const esquema = await page.evaluate(() => ({
+    escuro: document.documentElement.classList.contains('dark'),
+    esquema: getComputedStyle(document.documentElement).colorScheme,
+  }))
+  expect(esquema).toEqual({ escuro: true, esquema: 'light' })
+})
+
+test('Relatório: apostas iguais têm rótulos diferentes pela posição no dia', async ({ page }) => {
+  const email = await prepararApostas()
+  const api = clienteAnonimo()
+  await api.auth.signInWithPassword({ email, password: SENHA_TESTE })
+  const { error } = await api.rpc('salvar_aposta', {
+    p_aposta: {
+      modalidade_slug: 'megasena',
+      tipo: 'simples',
+      concurso_inicial: 3100,
+      qtd_concursos: 1,
+      data_aposta: '2026-12-02',
+      valor_pago_centavos: 600,
+      jogos: [[7, 8, 9, 10, 11, 12]],
+      participantes: [],
+    } as never,
+  })
+  expect(error).toBeNull()
+  await abrir(page, email)
+  await expect(
+    page.getByRole('checkbox', { name: 'Incluir aposta 1, Mega-Sena, concurso 3100' }).first(),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('checkbox', { name: 'Incluir aposta 2, Mega-Sena, concurso 3100' }),
+  ).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Incluir aposta 2, Mega-Sena, concurso 3100' }).click()
+  await expect(tela(page).getByText('3 apostas marcadas em 3 dias.')).toBeVisible()
+})
+
+test('Relatório: erro ao carregar e "Tentar de novo" traz as apostas', async ({ page }) => {
+  const email = await prepararApostas()
+  await entrarPelaTela(page, email)
+  await expect(page).toHaveURL('/')
+  let falhar = true
+  await page.route(/\/rest\/v1\/apostas\?/, async (rota) => {
+    if (falhar) await rota.fulfill({ status: 500, json: { message: 'falha simulada' } })
+    else await rota.continue()
+  })
+  await page.goto(PERIODO)
+  await expect(tela(page).getByText('Não foi possível carregar as apostas')).toBeVisible()
+  falhar = false
+  await tela(page).getByRole('button', { name: 'Tentar de novo' }).click()
+  await expect(tela(page).getByRole('heading', { name: '22/12/2026' })).toBeVisible()
+  await expect(tela(page).getByText('Não foi possível carregar as apostas')).toHaveCount(0)
 })
 
 test('Relatório: filtro Divididas e Não divididas', async ({ page }) => {

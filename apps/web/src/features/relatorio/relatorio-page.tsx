@@ -309,10 +309,11 @@ function DiaDoRelatorio({
         <h2 className="text-base font-medium">{data}</h2>
       </div>
       <ul className="divide-y">
-        {dia.apostas.map((a) => (
+        {dia.apostas.map((a, i) => (
           <ApostaDoRelatorio
             key={a.id}
             aposta={a}
+            posicao={i + 1}
             marcada={!desmarcadas.has(a.id)}
             onChange={(marcar) => onAposta(a.id, marcar)}
           />
@@ -324,10 +325,13 @@ function DiaDoRelatorio({
 
 function ApostaDoRelatorio({
   aposta: a,
+  posicao,
   marcada,
   onChange,
 }: {
   aposta: ApostaRelatorio
+  /** Posição no dia: apostas iguais precisam de rótulos diferentes. */
+  posicao: number
   marcada: boolean
   onChange: (marcar: boolean) => void
 }) {
@@ -337,7 +341,7 @@ function ApostaDoRelatorio({
         className="relative mt-0.5 size-5 after:absolute after:-inset-3 after:content-['']"
         checked={marcada}
         onCheckedChange={(v) => onChange(v === true)}
-        aria-label={`Incluir ${a.modalidadeNome}, ${rotuloConcursos(a)}`}
+        aria-label={`Incluir aposta ${posicao}, ${a.modalidadeNome}, ${rotuloConcursos(a)}`}
       />
       <div className="grid min-w-0 gap-1.5">
         <p className="font-medium">
