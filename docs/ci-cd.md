@@ -43,13 +43,14 @@ Independentes: Cron de resultados (cron-resultados.yml, 4×/dia) e backup mensal
 
 - Use **Conventional Commits** em português: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `ci:`, `refactor:`. Um escopo opcional pode indicar a tarefa ou área, por exemplo `feat(f3.1): parser de planilha`.
 - Faça **commits em blocos**: um commit por tarefa do plano (`Fx.y`) ou por mudança coesa. Cada commit precisa passar sozinho em lint, formatação, tipos, testes unitários, `sync:shared:check` e `deno check`.
-- Agentes só commitam quando o usuário pede, e **não** fazem push, abrem PR ou mergeiam sem pedido explícito.
-- Encerre a mensagem com a linha de coautoria quando o commit for feito por um agente.
+- Quando recebe uma tarefa, o agente dev commita no branch local, sem fazer push. O papel de cada agente está no [AGENTS.md](../AGENTS.md).
+- Sem linha de coautoria de IA nem link de sessão, em commits e em PRs (desde 29/12/2026).
 
 ### 2.3 Pull requests e merge
 
 - O PR é obrigatório para entrar na `main`, e o check `ci` precisa estar verde com o branch atualizado em relação à `main`.
 - Os métodos de merge permitidos são **Rebase and merge** (o preferido, porque preserva os commits em blocos) e **Squash**. O histórico da `main` é linear, sem merge commits.
+- Com agentes, o push e o PR são do **revisor**, só depois do OK do QA sobre o SHA do branch. O merge exige autorização explícita do dono para aquele PR.
 - As conversas do PR precisam estar resolvidas. Nenhuma aprovação é exigida, porque o projeto tem um único mantenedor.
 
 ### 2.4 Versões de ferramentas

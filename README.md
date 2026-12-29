@@ -70,6 +70,8 @@ Edge Functions (com o Supabase local no ar), em `supabase/functions/`:
 
 ## Regras do projeto
 
+Agentes de IA começam pelo [CLAUDE.md](CLAUDE.md) (papéis) e pelo [AGENTS.md](AGENTS.md) (fluxo e regras).
+
 - Todo SQL entra por **migration** em `supabase/migrations/` — nunca direto no painel.
 - Dinheiro sempre em **centavos inteiros** (`bigint` no banco, `number` inteiro no TS).
 - Toda tabela de `public` tem RLS; o teste `supabase/tests/001_rls_cobertura.test.sql` falha se alguma ficar sem.
