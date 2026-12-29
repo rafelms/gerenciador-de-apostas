@@ -869,6 +869,16 @@ Ferramenta para os jogos de uma aposta ou para um conjunto colado/digitado. Foco
 - A lista "Apostas a fazer" saiu em 22/12/2026, por repetir o registro da aposta. A tabela `virada_itens` ficou no banco, sem uso, e pode ser removida junto com a aba.
 - **Suas apostas:** as apostas da Mega-Sena que cobrem o concurso, vindas da lista normal.
 
+### 11.16 Relatório de apostas
+- Tela `/relatorio` (menu "Dados", ao lado de Exportar), para mandar ao grupo que dividiu os números de cada aposta antes do sorteio. Só front: lê `apostas`, `aposta_jogos` e `participantes` (`pago_em`, `data_pagamento`) pela RLS de sempre; sem migration nem function.
+- **Seleção:** período "De" e "Até" (últimos 30 dias ao abrir; ficam na URL) e filtro "Divisão": Todas, Divididas, Não divididas. "Dividida" é ter participantes, e não o tipo bolão da CAIXA. Traz **todas** as apostas do período, sem o corte de 20 da lista, paginando além do limite de 1000 linhas do PostgREST. Agrupadas por data da aposta, do dia mais antigo ao mais novo, com uma caixa por aposta e uma por dia (marca ou desmarca o dia inteiro). Começam todas marcadas; desmarcar os dias do meio deixa dias separados num só relatório.
+- **Na tela** aparece tudo: dia, modalidade, concurso(s), tipo, jogos e, se dividida, os participantes com "pagou em dd/mm/aaaa" ou "pendente" ("Eu" não tem situação de pagamento).
+- **Tipo, sempre** (tela, texto e PDF): "Aposta simples"; "Teimosinha" (o intervalo de concursos já vai ao lado); "Bolão · 1 cota de 38 (cota nº 35)", com os campos `bolao_cotas_usuario`, `bolao_total_cotas` e `bolao_numero_cota`. Campo vazio não aparece (sem o número: "Bolão · 1 cota de 38"; sem dado de cota: "Bolão"), com singular e plural. Aposta que não é bolão não mostra cota. Valor da cota e tarifa ficam fora.
+- **No que é enviado**, as opções "Incluir nomes" e "Incluir quem pagou" abrem desligadas e valem igual para o texto e para o PDF. "Incluir quem pagou" só existe com nomes: fica desabilitada sem eles, e desligar os nomes a desliga. Sem nomes, a divisão sai como "Dividida entre 3 pessoas"; com nomes, "Divisão: Eu, Carla (pagou em 22/12/2026), Diego (pendente)" (a data é `data_pagamento` ou, sem ela, o dia da aposta). Texto e PDF **nunca** levam observação, valores, local da compra nem anexos.
+- **Ações** (desabilitadas sem aposta marcada): "Copiar texto"; "Compartilhar" (`navigator.share`, só onde existe; cancelar não é erro); "Gerar PDF", que é a impressão do navegador (`window.print()`, "Salvar como PDF"), sem dependência nova. A versão impressa é um bloco próprio, montado das apostas marcadas e das mesmas opções, e escondido na tela: o que não foi pedido não existe nem no DOM impresso. Sai sempre em tema claro, sem menu, filtros nem botões, em várias páginas e sem partir um jogo ao meio.
+- O texto reaproveita `textoDaAposta` e `textoDoLote` (a saída de "Copiar o dia" da lista não muda); o relatório só acrescenta o tipo completo e a linha da divisão.
+- Estados carregando, vazio e erro (com "Tentar de novo"). Fora do escopo: imagem, envio automático ao WhatsApp, link público, relatório de valores ou de IRPF.
+
 ---
 
 ## 12. UI/UX e Design System
@@ -920,7 +930,7 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 
 ### 12.5 Navegação
 - **Mobile:** barra inferior flutuante em pílula escura com 5 itens — Início, Apostas, **[+] Nova** (círculo menta no centro), Calendário, Mais (os grupos Sorteios, Ferramentas e Dados). Sino e conta ficam no topo.
-- **Desktop (≥ lg):** painel lateral escuro e flutuante com os mesmos itens e grupos (ativo em menta); conta e sino no rodapé do painel, sem barra no topo. Configurações, Notificações e Sair ficam no menu da conta e no sino.
+- **Desktop (≥ lg):** painel lateral escuro e flutuante com os mesmos itens e grupos, com "Relatório" ao lado de "Exportar" em Dados (ativo em menta); conta e sino no rodapé do painel, sem barra no topo. Configurações, Notificações e Sair ficam no menu da conta e no sino.
 - **Telas públicas:** no desktop, painel escuro com a proposta do app à esquerda e o formulário à direita; no celular, só o formulário.
 
 ### 12.6 Rotas
@@ -930,6 +940,7 @@ Remodelação de 11/2026 (referência visual: o case "Keel", fintech SaaS, no Be
 | `/` | Dashboard | autenticado |
 | `/apostas`, `/apostas/nova`, `/apostas/:id`, `/apostas/:id/editar` | Apostas | autenticado |
 | `/importar` (abas Excel / PDF), `/exportar` | Importação/Exportação | autenticado |
+| `/relatorio` | Relatório de apostas para enviar ao grupo (11.16) | autenticado |
 | `/resultados` | Resultados | autenticado |
 | `/calendario` | Calendário | autenticado |
 | `/analisador` | Analisador | autenticado |
